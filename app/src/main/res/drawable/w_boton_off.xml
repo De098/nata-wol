@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- botón Apagar del widget: rojo suave con borde rojo, como los avisos de las apps -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#FDE4E4"/><stroke android:width="2dp" android:color="#C01C28"/><corners android:radius="12dp"/></shape>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">PC Power</string>
+    <string name="w_nombre">Computers</string>
+    <string name="w_desc">Turn your computers on and off from the home screen</string>
+    <string name="w_vacio">Open the app to add a computer</string>
+    <string name="actualizar">Refresh</string>
+    <string name="encender">On</string>
+    <string name="apagar">Off</string>
+    <string name="est_encendido">On</string>
+    <string name="est_apagado">Off</string>
+    <string name="est_desconocido">Unknown</string>
+    <string name="w_enviado">Wake-up signal sent to %1$s</string>
+    <string name="w_no_enviado">Couldn\'t send the wake-up signal. Check the MAC address.</string>
+</resources>

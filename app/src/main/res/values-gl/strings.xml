@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Encendido</string>
+    <string name="w_nombre">Ordenadores</string>
+    <string name="w_desc">Enciende y apaga tus ordenadores desde la pantalla de inicio</string>
+    <string name="w_vacio">Abre la app para añadir un ordenador</string>
+    <string name="actualizar">Actualizar</string>
+    <string name="encender">Encender</string>
+    <string name="apagar">Apagar</string>
+    <string name="est_encendido">Encendido</string>
+    <string name="est_apagado">Apagado</string>
+    <string name="est_desconocido">Sin comprobar</string>
+    <string name="w_enviado">Señal de encendido enviada a %1$s</string>
+    <string name="w_no_enviado">No se ha podido mandar la señal. Revisa la dirección MAC.</string>
+</resources>

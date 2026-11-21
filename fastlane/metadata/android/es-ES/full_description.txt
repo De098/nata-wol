@@ -1,0 +1,7 @@
+Encendido enciende los ordenadores de tu casa desde el móvil con Wake-on-LAN y los apaga por SSH, con un apagado ordenado (como desde su menú), no de golpe.
+
+* Lista de ordenadores con su estado: encendido, apagado o encendiéndose.
+* Encender con un toque: la señal se manda varias veces y por dos caminos, para que llegue aunque el router o la tarjeta sean tiquismiquis.
+* Apagar con confirmación. La app crea su propia llave SSH y te da una orden para pegar una vez en cada ordenador; esa llave solo puede apagarlo, nada más.
+* Widget para la pantalla de inicio con Encender y Apagar.
+* Sin cuentas, sin anuncios y sin hablar con ningún servidor: solo con tus ordenadores.

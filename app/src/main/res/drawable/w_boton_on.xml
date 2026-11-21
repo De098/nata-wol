@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- botón Encender del widget: azul de Recordatorios con letra blanca -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#3584E4"/><corners android:radius="12dp"/></shape>

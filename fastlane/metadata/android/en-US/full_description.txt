@@ -1,0 +1,7 @@
+PC Power turns on the computers at home from your phone using Wake-on-LAN, and shuts them down over SSH, properly (just like from their own menu), not by pulling the plug.
+
+* List of computers with their status: on, off or starting up.
+* Turn on with one tap: the signal is sent several times and two different ways, so it gets through even with fussy routers or network cards.
+* Shut down after confirming. The app creates its own SSH key and gives you a command to paste once on each computer; that key can shut it down and do nothing else.
+* Home-screen widget with Turn on and Shut down.
+* No accounts, no ads and no servers involved: it only talks to your own computers.

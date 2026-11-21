@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Red: el paquete mágico para encender, mirar si un ordenador responde y la conexión SSH para apagarlo.
+         Solo se habla con los ordenadores que tú añades; nada sale a internet ni a ningún servidor -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:label="@string/nombre"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Tema"
+        android:enableOnBackInvokedCallback="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- widget «Ordenadores»: Encender manda la señal al momento; Apagar abre la app para confirmar -->
+        <receiver
+            android:name=".WEquipos"
+            android:label="@string/w_nombre"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_equipos_info" />
+        </receiver>
+    </application>
+</manifest>

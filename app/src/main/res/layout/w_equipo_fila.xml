@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fila" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+    <TextView android:id="@+id/punto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
+        android:text="●" android:textSize="16dp" android:textColor="#E3E1E6"/>
+    <LinearLayout android:id="@+id/cuerpo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/t" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="16dp" android:textStyle="bold" android:textColor="#241F31" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/nunito"/>
+        <TextView android:id="@+id/s" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="13dp" android:textColor="#6F6A78" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/nunito"/>
+    </LinearLayout>
+    <TextView android:id="@+id/encender" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_marginStart="6dp"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:gravity="center" android:background="@drawable/w_boton_on"
+        android:text="@string/encender" android:textSize="14dp" android:textStyle="bold" android:textColor="#FFFFFF" android:fontFamily="@font/nunito"/>
+    <TextView android:id="@+id/apagar" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_marginStart="6dp"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:gravity="center" android:background="@drawable/w_boton_off"
+        android:text="@string/apagar" android:textSize="14dp" android:textStyle="bold" android:textColor="#C01C28" android:fontFamily="@font/nunito"/>
+</LinearLayout>

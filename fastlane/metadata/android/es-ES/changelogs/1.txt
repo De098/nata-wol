@@ -1,0 +1,1 @@
+Primera versión: encender por la red, apagar por SSH, estado de cada ordenador y widget.

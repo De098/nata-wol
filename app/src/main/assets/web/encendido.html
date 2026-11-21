@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-t="app">Encendido</title>
+<meta name="theme-color" content="#f6f5f4">
+<style>
+/* fuente Nunito (SIL Open Font License 1.1, ver nunito-LICENCIA.txt), guardada aquí */
+@font-face { font-family: "Nunito"; src: url("/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+/* Siempre tema claro: fondo claro y letra oscura. Mismos colores que Recordatorios, Cartera y Gasolineras */
+:root { color-scheme: light;
+  --fondo: #f6f5f4; --tarjeta: #ffffff; --texto: #241f31; --suave: #6f6a78; --acento: #3584e4; --verde: #26a269;
+  --sel: #e6effb; --rojo: #c01c28; --rojo-fondo: #fde4e4; --borde: #78858f; --linea: #e3e1e6; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.4 "Nunito", system-ui, sans-serif; }
+main { max-width: 560px; margin: 0 auto; padding: 12px 16px 24px; }
+button { font: inherit; color: inherit; background: var(--tarjeta); border-radius: 12px; min-height: 48px; padding: 0 16px;
+  border: 2px solid var(--borde); font-weight: 700; cursor: pointer; }
+button:active { background: var(--sel); }
+button:disabled { opacity: .45; }
+button.primario { background: var(--acento); color: #fff; border-color: var(--acento); }
+button.primario:active { background: #1c71d8; }
+button.peligro { background: var(--rojo-fondo); color: var(--rojo); border-color: var(--rojo); }
+button.peligro:active { background: #f8caca; }
+.cab { display: flex; align-items: center; margin: 4px 0 12px; }
+.cab > * + * { margin-left: 10px; }   /* en vez de gap: en flex solo existe desde Chrome 84 */
+.cab h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.6rem; display: flex; align-items: center; }
+.cab h1 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cab h1 img { width: 36px; height: 36px; margin-right: 10px; flex: none; }
+button.icono { width: 48px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; }
+button.icono svg { width: 26px; height: 26px; display: block; }
+.estrecho .cab h1 { font-size: 1.3rem; }
+.estrecho .cab h1 img { display: none; }
+.estrecho main { padding-left: 10px; padding-right: 10px; }
+.estrecho .botones button { padding: 0 8px; }
+/* una tarjeta por ordenador */
+.equipo { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 12px; }
+.arriba { display: flex; align-items: center; }
+.punto { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--linea); border: 2px solid var(--borde); margin-right: 10px; }
+.punto.on { background: var(--verde); border-color: var(--verde); }
+.punto.off { background: var(--tarjeta); }
+@keyframes late { 50% { opacity: .3; } }
+.punto.espera { background: var(--acento); border-color: var(--acento); animation: late 1s ease-in-out infinite; }
+.cuerpo { flex: 1; min-width: 0; }
+.nombre { font-weight: 800; font-size: 1.15rem; overflow-wrap: anywhere; }
+.sub { color: var(--suave); font-size: .85rem; line-height: 1.3; overflow-wrap: anywhere; }
+.sub b { color: var(--texto); }
+.sub b.on { color: var(--verde); }
+.arriba button.icono { width: 44px; min-height: 44px; margin-left: 8px; border-color: var(--linea); }
+.arriba button.icono svg { width: 22px; height: 22px; }
+.botones { display: flex; margin-top: 10px; }
+.botones button { flex: 1; min-width: 0; }
+.botones button + button { margin-left: 10px; }
+.grande { width: 100%; margin-top: 4px; }
+.msg { text-align: center; color: var(--suave); margin: 30px 12px; }
+/* ventanas encima (formulario, confirmar, llave) */
+.capa { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(36, 31, 49, .35); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.dlg { background: var(--fondo); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; border-radius: 20px 20px 0 0;
+  border: 2px solid var(--borde); border-bottom: 0; padding: 16px 16px 20px; }
+.dlg h2 { margin: 0 0 10px; font-size: 1.3rem; }
+.dlg p { margin: 0 0 12px; }
+.dlg label { display: block; font-weight: 700; margin: 12px 0 4px; }
+.dlg .ayuda { color: var(--suave); font-size: .82rem; margin: 3px 2px 0; line-height: 1.3; }
+.dlg input { width: 100%; font: inherit; color: var(--texto); background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 12px;
+  min-height: 48px; padding: 0 12px; }
+.dlg input:focus { outline: none; border-color: var(--acento); }
+.dlg .fila2 { display: flex; }
+.dlg .fila2 > div { flex: 1; min-width: 0; }
+.dlg .fila2 > div + div { margin-left: 10px; }
+.dlg .acciones { display: flex; flex-wrap: wrap; margin-top: 18px; }
+.dlg .acciones button { flex: 1 1 auto; margin: 0 8px 8px 0; }
+.dlg details { margin-top: 14px; background: var(--tarjeta); border: 2px solid var(--linea); border-radius: 12px; padding: 4px 12px 12px; }
+.dlg summary { font-weight: 700; min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--acento); }
+.dlg .error { color: var(--rojo); font-weight: 700; margin-top: 10px; }
+pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tarjeta); border: 2px solid var(--linea); border-radius: 12px;
+  padding: 10px; font: 13px/1.35 ui-monospace, monospace; margin: 0 0 10px; -webkit-user-select: all; user-select: all; }
+.dlg .nota { color: var(--suave); font-size: .85rem; }
+/* aviso abajo, que se va solo */
+#aviso { position: fixed; left: 16px; right: 16px; bottom: 24px; max-width: 528px; margin: 0 auto; background: var(--texto); color: #fff;
+  border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 20; transition: opacity .2s; }
+#aviso.fuera { opacity: 0; pointer-events: none; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="cab">
+    <h1><img src="/logo.svg" alt=""><span data-t="app">Encendido</span></h1>
+    <button class="icono" id="bllave" data-t-aria="llave" data-t-title="llave">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></svg>
+    </button>
+  </div>
+  <div id="lista"></div>
+  <button class="grande" id="banadir" data-t="anadir">Añadir ordenador</button>
+</main>
+<div id="capa" class="capa" hidden><div class="dlg" id="dlg"></div></div>
+<div id="aviso" class="fuera" role="status"></div>
+<script src="/textos.js"></script>
+<script>
+"use strict";
+// Letra grande de Android: zoom CSS (como Recordatorios), tope 1,3 y nunca menos de 300 px de ancho útil
+function ponerZoom() {
+  let z = 1;
+  try { const e = Math.min(1.3, Number(window.Enc.escala()) || 1); if (e > 1.01) z = e; } catch (e) {}
+  const ancho = window.innerWidth || 0;
+  if (z > 1 && ancho) z = Math.max(1, Math.min(z, ancho / 300));
+  if (Math.abs(z - 1) <= .01) z = 1;
+  document.querySelectorAll("main, .dlg, #aviso").forEach(el => { el.style.zoom = z === 1 ? "" : z; });
+  document.documentElement.classList.toggle("estrecho", !!ancho && ancho / z < 360);
+}
+ponerZoom();
+window.addEventListener("resize", ponerZoom);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ESPERA_MS = 3 * 60 * 1000;   // cuánto se espera a que un ordenador termine de encenderse o apagarse
+// lista: ordenadores; trans: {id: {que: "enc"|"apa", hasta: ms}} mientras se encienden o se apagan
+const S = { lista: [], trans: {}, ocupado: {} };
+
+function cargarLista() {
+  try { S.lista = JSON.parse(Enc.lista()); } catch (e) { S.lista = []; }
+}
+
+function textoEstado(e) {
+  const t = S.trans[e.id];
+  if (t && t.que === "enc") return ["espera", tr("est_encendiendo")];
+  if (t && t.que === "apa") return ["espera", tr("est_apagando")];
+  if (!e.host) return ["", tr("est_sin_ip")];
+  if (e.estado === "ENCENDIDO") return ["on", tr("est_encendido")];
+  if (e.estado === "APAGADO") return ["off", tr("est_apagado")];
+  return ["", tr("est_desconocido")];
+}
+
+const LAPIZ = '<svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
+
+function pinta() {
+  const l = $("lista");
+  if (!S.lista.length) { l.innerHTML = '<div class="msg">' + esc(tr("vacio")) + '</div>'; return; }
+  l.innerHTML = S.lista.map(e => {
+    const [cls, txt] = textoEstado(e);
+    const dir = [e.host].filter(Boolean).join("");
+    return '<div class="equipo" data-id="' + esc(e.id) + '"><div class="arriba"><span class="punto ' + cls + '"></span>' +
+      '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + (cls === "on" ? "on" : "") + '">' +
+      esc(txt) + '</b>' + (dir ? " · " + esc(dir) : "") + '</div></div>' +
+      '<button class="icono" data-acc="editar" aria-label="' + esc(tr("editar")) + '" title="' + esc(tr("editar")) + '">' + LAPIZ + '</button></div>' +
+      '<div class="botones"><button class="primario" data-acc="encender">' + esc(tr("encender")) + '</button>' +
+      (e.usuario ? '<button class="peligro" data-acc="apagar"' + (S.ocupado[e.id] ? " disabled" : "") + '>' + esc(tr("apagar")) + '</button>' : "") +
+      '</div></div>';
+  }).join("");
+  l.querySelectorAll("button[data-acc]").forEach(b => {
+    const id = b.closest(".equipo").dataset.id, e = S.lista.find(x => x.id === id);
+    b.onclick = () => {
+      if (b.dataset.acc === "encender") encender(e);
+      else if (b.dataset.acc === "apagar") confirmarApagar(e);
+      else formulario(e);
+    };
+  });
+}
+
+// ---------- encender / apagar ----------
+function encender(e) {
+  // nunca se bloquea: aunque esté comprobando, la señal sale siempre
+  Enc.encender(e.id);
+}
+
+function confirmarApagar(e) {
+  abrir('<h2>' + esc(tr("apagar_q", e.nombre)) + '</h2><p>' + esc(tr("apagar_q_txt")) + '</p>' +
+    '<div class="acciones"><button class="peligro" id="dsi">' + esc(tr("apagar")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+  $("dsi").onclick = () => { cerrar(); apagar(e); };
+  $("dno").onclick = cerrar;
+}
+
+function apagar(e) {
+  S.ocupado[e.id] = true; pinta();
+  Enc.apagar(e.id);
+}
+
+window.alNativo = function (m) {
+  if (m.tipo === "estados") {
+    const ahora = Date.now();
+    S.lista.forEach(e => {
+      if (m.estados[e.id]) e.estado = m.estados[e.id];
+      const t = S.trans[e.id];
+      if (t && ((t.que === "enc" && e.estado === "ENCENDIDO") || (t.que === "apa" && e.estado === "APAGADO") || ahora > t.hasta)) delete S.trans[e.id];
+    });
+    pinta();
+  } else if (m.tipo === "encender") {
+    const e = S.lista.find(x => x.id === m.id); if (!e) return;
+    if (m.ok) {
+      if (e.estado !== "ENCENDIDO") S.trans[e.id] = { que: "enc", hasta: Date.now() + ESPERA_MS };
+      aviso(tr("enviado", e.nombre)); pinta(); comprobar();
+    } else aviso(tr("no_enviado"));
+  } else if (m.tipo === "apagar") {
+    const e = S.lista.find(x => x.id === m.id); delete S.ocupado[m.id];
+    if (!e) return;
+    if (m.res === "ok") { S.trans[e.id] = { que: "apa", hasta: Date.now() + ESPERA_MS }; aviso(tr("r_ok", e.nombre)); }
+    else if (m.res === "llave_cambiada") {
+      abrir('<p>' + esc(tr("r_llave_cambiada", e.nombre)) + '</p><pre class="codigo">' + esc(m.detalle) + '</pre>' +
+        '<div class="acciones"><button class="peligro" id="dsi">' + esc(tr("aceptar_nueva")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+      $("dsi").onclick = () => { Enc.olvidarLlavePc(e.id); cerrar(); apagar(e); };
+      $("dno").onclick = cerrar;
+    } else if (m.res === "llave_no" || m.res === "sin_permiso") {
+      abrir('<p>' + esc(tr("r_" + m.res, e.nombre)) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("ver_llave")) +
+        '</button><button id="dno">' + esc(tr("cerrar")) + '</button></div>');
+      $("dsi").onclick = verLlave; $("dno").onclick = cerrar;
+    } else if (m.res === "no_responde" || m.res === "sin_usuario") aviso(tr("r_" + m.res, e.nombre));
+    else aviso(tr("r_error", e.nombre, m.detalle || ""));
+    pinta();
+  } else if (m.tipo === "pedirApagar") {
+    const e = S.lista.find(x => x.id === m.id); if (e) confirmarApagar(e);
+  }
+};
+
+// ---------- formulario ----------
+function campo(id, et, valor, opc) {
+  opc = opc || {};
+  return '<label for="' + id + '">' + esc(tr(et)) + '</label><input id="' + id + '" value="' + esc(valor === undefined ? "" : valor) + '"' +
+    (opc.ph ? ' placeholder="' + esc(opc.ph) + '"' : "") + (opc.num ? ' inputmode="numeric"' : "") +
+    ' autocomplete="off" autocapitalize="' + (opc.may ? "words" : "off") + '" spellcheck="false">' +
+    (opc.ayuda ? '<div class="ayuda">' + esc(tr(opc.ayuda)) + '</div>' : "");
+}
+
+function macBonita(t) {
+  const h = String(t).replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+  return h.length === 12 ? h.match(/../g).join(":") : String(t).trim();
+}
+
+function formulario(e) {
+  const nuevo = !e;
+  e = e || { difusion: "255.255.255.255", puertoWol: 9, puertoVer: 22, puertoSsh: 22, orden: "sudo -n systemctl poweroff" };
+  abrir('<h2>' + esc(tr(nuevo ? "nuevo" : "cambiar")) + '</h2>' +
+    campo("fnombre", "f_nombre", e.nombre, { ph: tr("f_nombre_ph"), may: true }) +
+    campo("fmac", "f_mac", e.mac, { ph: "74:56:3C:4D:A1:C1", ayuda: "f_mac_ayuda" }) +
+    campo("fhost", "f_host", e.host, { ph: "192.168.1.135", ayuda: "f_host_ayuda" }) +
+    campo("fusuario", "f_usuario", e.usuario, { ayuda: "f_usuario_ayuda" }) +
+    '<details><summary>' + esc(tr("mas")) + '</summary>' +
+    campo("fdifusion", "f_difusion", e.difusion, { ayuda: "f_difusion_ayuda" }) +
+    '<div class="fila2"><div>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true }) + '</div><div>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true }) + '</div></div>' +
+    campo("fpver", "f_pver", e.puertoVer, { num: true }) +
+    campo("forden", "f_orden", e.orden, { ayuda: "f_orden_ayuda" }) + '</details>' +
+    '<div class="error" id="ferror" hidden></div>' +
+    '<div class="acciones"><button class="primario" id="fguardar">' + esc(tr("guardar")) + '</button><button id="fcancelar">' + esc(tr("cancelar")) + '</button>' +
+    (nuevo ? "" : '<button class="peligro" id="fborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
+  $("fmac").onblur = () => { $("fmac").value = macBonita($("fmac").value); };
+  $("fcancelar").onclick = cerrar;
+  $("fguardar").onclick = () => {
+    const o = { id: e.id || "", nombre: $("fnombre").value, mac: macBonita($("fmac").value), host: $("fhost").value, usuario: $("fusuario").value,
+      difusion: $("fdifusion").value, puertoWol: parseInt($("fpwol").value, 10) || 9, puertoSsh: parseInt($("fpssh").value, 10) || 22,
+      puertoVer: parseInt($("fpver").value, 10) || 22, orden: $("forden").value };
+    const r = Enc.guardar(JSON.stringify(o));
+    if (r) { const f = $("ferror"); f.textContent = tr(r); f.hidden = false; return; }
+    cerrar(); cargarLista(); pinta(); comprobar();
+  };
+  if (!nuevo) $("fborrar").onclick = () => {
+    abrir('<p>' + esc(tr("borrar_q", e.nombre)) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("borrar")) +
+      '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+    $("dsi").onclick = () => { Enc.borrar(e.id); delete S.trans[e.id]; cerrar(); cargarLista(); pinta(); };
+    $("dno").onclick = () => formulario(e);
+  };
+  if (nuevo) setTimeout(() => $("fnombre").focus(), 150);
+}
+
+// ---------- llave del móvil ----------
+function ordenLlave(k) {
+  // deja que esta llave solo pueda apagar (restrict + command) y da permiso para apagar sin contraseña
+  return "mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'restrict,command=\"sudo -n systemctl poweroff\" " + k +
+    "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo \"$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff\" | sudo tee /etc/sudoers.d/encendido >/dev/null && sudo chmod 440 /etc/sudoers.d/encendido && echo OK";
+}
+
+function verLlave() {
+  const k = Enc.llave(), o = ordenLlave(k);
+  abrir('<h2>' + esc(tr("llave")) + '</h2><p>' + esc(tr("llave_txt1")) + '</p><p>' + esc(tr("llave_txt2")) + '</p>' +
+    '<pre class="codigo">' + esc(o) + '</pre><div class="acciones"><button class="primario" id="lcopo">' + esc(tr("copiar_orden")) +
+    '</button><button id="lcomp">' + esc(tr("compartir")) + '</button></div><p class="nota">' + esc(tr("llave_txt3")) + '</p>' +
+    '<p class="nota">' + esc(tr("llave_sola")) + '</p><pre class="codigo">' + esc(k) + '</pre>' +
+    '<div class="acciones"><button id="lcopl">' + esc(tr("copiar_llave")) + '</button><button id="lnueva">' + esc(tr("llave_nueva")) +
+    '</button><button id="lcerrar">' + esc(tr("cerrar")) + '</button></div>');
+  $("lcopo").onclick = () => { Enc.copiar(o); aviso(tr("copiado")); };
+  $("lcomp").onclick = () => Enc.compartir(o);
+  $("lcopl").onclick = () => { Enc.copiar(k); aviso(tr("copiado")); };
+  $("lcerrar").onclick = cerrar;
+  $("lnueva").onclick = () => {
+    abrir('<p>' + esc(tr("llave_nueva_q")) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("crear")) +
+      '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+    $("dsi").onclick = () => { Enc.nuevaLlave(); verLlave(); };
+    $("dno").onclick = verLlave;
+  };
+}
+
+// ---------- ventanas y avisos ----------
+function abrir(html) { $("dlg").innerHTML = html; $("capa").hidden = false; $("dlg").scrollTop = 0; ponerZoom(); }
+function cerrar() { $("capa").hidden = true; $("dlg").innerHTML = ""; }
+$("capa").onclick = ev => { if (ev.target === $("capa")) cerrar(); };
+window.atras = function () { if (!$("capa").hidden) { cerrar(); return true; } return false; };
+let tAviso = null;
+function aviso(t) {
+  const a = $("aviso"); a.textContent = t; a.classList.remove("fuera");
+  clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.add("fuera"), 3500);
+}
+$("aviso").onclick = () => $("aviso").classList.add("fuera");
+
+// ---------- comprobar el estado ----------
+// cada 4 s con la app a la vista (es una conexión TCP corta por ordenador, en la red de casa)
+function comprobar() { if (!document.hidden && S.lista.length) Enc.comprobar(); }
+setInterval(comprobar, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargarLista(); pinta(); comprobar(); } });
+
+$("banadir").onclick = () => formulario(null);
+$("bllave").onclick = verLlave;
+traducirPagina(); cargarLista();
+// al abrir, el estado guardado puede ser viejo: se pone «Comprobando…» hasta la primera respuesta
+S.lista.forEach(e => { e.estado = ""; });
+pinta(); comprobar();
+const pend = Enc.pendiente(); if (pend) { const e = S.lista.find(x => x.id === pend); if (e) confirmarApagar(e); }
+</script>
+</body>
+</html>

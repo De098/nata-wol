@@ -1,0 +1,216 @@
+package io.github.de098.encendido
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.LinearLayout
+import android.window.OnBackInvokedDispatcher
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
+
+/**
+ * Encendido. La interfaz es una página web empaquetada (assets/web/encendido.html) en un WebView, servida desde un
+ * host inventado: la página no puede pedir nada a internet. La red (paquete mágico, comprobar, SSH) la hace Kotlin.
+ * La página habla con la app por el puente «Enc» y las respuestas vuelven con window.alNativo({tipo: …}).
+ */
+class MainActivity : Activity() {
+
+    companion object {
+        private const val HOST = "encendido.local"
+        const val EXTRA_APAGAR = "apagar"     // id del ordenador a apagar (desde el widget: se pide confirmación)
+    }
+
+    private lateinit var web: WebView
+    private val comprobando = AtomicBoolean(false)
+    @Volatile private var pendiente: String? = null
+
+    private inner class Puente {
+        /** Lista de ordenadores con su último estado conocido. */
+        @JavascriptInterface
+        fun lista(): String {
+            val a = JSONArray()
+            for (e in Equipos.lista(this@MainActivity))
+                a.put(e.json().put("estado", Equipos.estadoGuardado(this@MainActivity, e.id).name))
+            return a.toString()
+        }
+
+        /** Guarda (nuevo o cambiado). Devuelve "" si va bien o la clave del error para la página. */
+        @JavascriptInterface
+        fun guardar(t: String): String {
+            val o = try { JSONObject(t) } catch (_: Exception) { return "error" }
+            if (o.optString("id").isBlank()) o.put("id", UUID.randomUUID().toString())
+            val e = Equipo.de(o)
+            if (e.nombre.isBlank()) return "falta_nombre"
+            if (Equipos.macBytes(e.mac) == null) return "mac_mal"
+            val vieja = Equipos.buscar(this@MainActivity, e.id)
+            // si cambia a dónde se conecta, la llave apuntada del ordenador ya no sirve
+            if (vieja != null && (vieja.host != e.host || vieja.puertoSsh != e.puertoSsh)) Equipos.guardarHuella(this@MainActivity, e.id, null)
+            Equipos.guardar(this@MainActivity, e)
+            Widgets.actualizarTodos(this@MainActivity)
+            return ""
+        }
+
+        @JavascriptInterface
+        fun borrar(id: String) {
+            Equipos.borrar(this@MainActivity, id)
+            Widgets.actualizarTodos(this@MainActivity)
+        }
+
+        /** Mira cuáles están encendidos; contesta con {tipo: "estados"}. */
+        @JavascriptInterface
+        fun comprobar() {
+            if (!comprobando.compareAndSet(false, true)) return
+            thread {
+                try {
+                    val r = Equipos.comprobarTodos(this@MainActivity)
+                    val o = JSONObject(); r.forEach { (id, e) -> o.put(id, e.name) }
+                    js(JSONObject().put("tipo", "estados").put("estados", o))
+                    Widgets.actualizarTodos(this@MainActivity)
+                } finally { comprobando.set(false) }
+            }
+        }
+
+        @JavascriptInterface
+        fun encender(id: String) {
+            thread {
+                val e = Equipos.buscar(this@MainActivity, id)
+                val ok = e != null && Equipos.despertar(e)
+                js(JSONObject().put("tipo", "encender").put("id", id).put("ok", ok))
+            }
+        }
+
+        @JavascriptInterface
+        fun apagar(id: String) {
+            thread {
+                val e = Equipos.buscar(this@MainActivity, id)
+                val (r, detalle) = if (e == null) Ssh.Resultado.ERROR to "" else
+                    try { Ssh.apagar(this@MainActivity, e) } catch (x: Exception) { Ssh.Resultado.ERROR to (x.message ?: "") }
+                js(JSONObject().put("tipo", "apagar").put("id", id).put("res", r.clave).put("detalle", detalle))
+            }
+        }
+
+        /** Olvida la llave apuntada del ordenador (si se reinstaló, la siguiente vez se apunta la nueva). */
+        @JavascriptInterface
+        fun olvidarLlavePc(id: String) = Equipos.guardarHuella(this@MainActivity, id, null)
+
+        /** Llave pública del móvil (la crea si hace falta). */
+        @JavascriptInterface
+        fun llave(): String = try { Ssh.llavePublica(this@MainActivity) } catch (_: Exception) { "" }
+
+        @JavascriptInterface
+        fun nuevaLlave(): String {
+            Ssh.nuevaLlave(this@MainActivity)
+            for (e in Equipos.lista(this@MainActivity)) Equipos.guardarHuella(this@MainActivity, e.id, null)
+            return llave()
+        }
+
+        @JavascriptInterface
+        fun copiar(t: String) = runOnUiThread {
+            (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Encendido", t))
+        }
+
+        @JavascriptInterface
+        fun compartir(t: String) = runOnUiThread {
+            val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t)
+            try { startActivity(Intent.createChooser(i, null)) } catch (_: Exception) {}
+        }
+
+        /** Ordenador que el widget pidió apagar (se pide una vez y se borra). */
+        @JavascriptInterface
+        fun pendiente(): String = (pendiente ?: "").also { pendiente = null }
+
+        /** Factor de letra de Android; la página lo aplica como zoom CSS (como Recordatorios). */
+        @JavascriptInterface
+        fun escala(): Float = resources.configuration.fontScale
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(estado: Bundle?) {
+        super.onCreate(estado)
+        pendiente = intent?.getStringExtra(EXTRA_APAGAR)
+        val raiz = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.fondo))
+        }
+        web = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.setSupportZoom(false)
+            settings.textZoom = minOf(100, Math.round(resources.configuration.fontScale * 100))
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            setBackgroundColor(getColor(R.color.fondo))
+            webViewClient = Cliente()
+            addJavascriptInterface(Puente(), "Enc")
+        }
+        raiz.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        if (Build.VERSION.SDK_INT >= 30) {
+            // de borde a borde, dejando hueco para las barras del sistema y el teclado
+            window.setDecorFitsSystemWindows(false)
+            raiz.setOnApplyWindowInsetsListener { v, ins ->
+                val s = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                v.setPadding(s.left, s.top, s.right, s.bottom)
+                WindowInsets.CONSUMED
+            }
+        } else raiz.fitsSystemWindows = true   // Android 10: el sistema deja el hueco
+        setContentView(raiz)
+        if (Build.VERSION.SDK_INT >= 33)
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { atras() }
+        web.loadUrl("https://$HOST/")
+        thread { try { Ssh.asegurarLlave(this) } catch (_: Exception) {} }   // la primera vez tarda un poco: de antemano
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        val id = i.getStringExtra(EXTRA_APAGAR) ?: return
+        js(JSONObject().put("tipo", "pedirApagar").put("id", id))
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() = atras()
+
+    private fun atras() {
+        web.evaluateJavascript("window.atras ? atras() : false") { r -> if (r != "true") moveTaskToBack(true) }
+    }
+
+    private fun js(o: JSONObject) {
+        val t = o.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        runOnUiThread { web.evaluateJavascript("window.alNativo && window.alNativo($t)", null) }
+    }
+
+    private fun mime(p: String) = when (p.substringAfterLast('.', "")) {
+        "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "svg" -> "image/svg+xml"
+        "png" -> "image/png"; "woff2" -> "font/woff2"; else -> "application/octet-stream"
+    }
+
+    private inner class Cliente : WebViewClient() {
+        override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+            if (r.url.host != HOST) return WebResourceResponse("text/plain", "utf-8", 404, "Bloqueado", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            var path = r.url.path ?: "/"
+            if (path == "/") path = "/encendido.html"
+            if (path.contains("..")) return WebResourceResponse("text/plain", "utf-8", 404, "No", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            return try {
+                WebResourceResponse(mime(path), "utf-8", assets.open("web$path"))
+            } catch (_: Exception) {
+                WebResourceResponse("text/plain", "utf-8", 404, "No encontrado", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
+        }
+
+        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean = r.url.host != HOST
+    }
+}

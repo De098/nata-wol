@@ -1,0 +1,1 @@
+Enciende tus ordenadores por la red y apágalos de forma ordenada por SSH

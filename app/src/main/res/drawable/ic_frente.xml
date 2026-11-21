@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icono «Encendido»: una pantalla con el botón de encendido, con los colores de los iconos de Cartera y Gasolineras -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.85" android:scaleY="0.85">
+    <path android:pathData="M28,26 H80 A6,6 0 0 1 86,32 V64 A6,6 0 0 1 80,70 H28 A6,6 0 0 1 22,64 V32 A6,6 0 0 1 28,26 Z" android:fillColor="#FFFFFF" android:strokeColor="#78858F" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M32,33 H76 A3,3 0 0 1 79,36 V60 A3,3 0 0 1 76,63 H32 A3,3 0 0 1 29,60 V36 A3,3 0 0 1 32,33 Z" android:fillColor="#81D4FA" android:strokeColor="#78858F" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M46,70 V80 M34,82 H58" android:strokeColor="#78858F" android:strokeWidth="3.5" android:strokeLineCap="round"/>
+    <path android:pathData="M76,57 A16,16 0 1 1 75.99,57 Z" android:fillColor="#29B6F6" android:strokeColor="#78858F" android:strokeWidth="3" android:strokeLineJoin="round"/>
+    <path android:pathData="M70.3,67.3 A8,8 0 1 0 81.7,67.3 M76,63 V72" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"/>
+  </group>
+</vector>

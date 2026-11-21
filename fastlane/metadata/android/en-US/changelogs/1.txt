@@ -1,0 +1,1 @@
+First release: wake over the network, shut down over SSH, status of each computer and a widget.
