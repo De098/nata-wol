@@ -1,0 +1,7 @@
+Wake on LAN (WoL) engega els ordinadors de casa des del mòbil amb Wake-on-LAN, i els apaga per SSH com cal (igual que des del seu menú), no pas desendollant-los.
+
+* Llista d'ordinadors amb el seu estat: engegat, apagat o engegant-se.
+* Engegada amb un sol toc: el senyal s'envia diverses vegades i de dues maneres, perquè arribi fins i tot amb routers o targetes de xarxa primmirades.
+* Apagada amb confirmació. L'app crea la seva pròpia clau SSH i et dona una ordre per enganxar un cop a cada ordinador; aquesta clau només el pot apagar i res més.
+* Widget per a la pantalla d'inici amb Engega i Apaga.
+* Sense comptes, sense anuncis i sense servidors: només parla amb els teus ordinadors.

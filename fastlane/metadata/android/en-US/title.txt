@@ -1,1 +1,1 @@
-PC Power
+Wake on LAN (WoL)

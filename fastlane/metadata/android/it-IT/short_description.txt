@@ -1,0 +1,1 @@
+Accendi i computer dalla rete e spegnili correttamente via SSH

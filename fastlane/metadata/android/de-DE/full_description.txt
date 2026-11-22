@@ -1,0 +1,7 @@
+Wake on LAN (WoL) schaltet die Computer zu Hause per Wake-on-LAN vom Handy aus ein und fährt sie per SSH ordentlich herunter (wie über ihr eigenes Menü) – statt einfach den Stecker zu ziehen.
+
+* Liste deiner Computer mit Status: an, aus oder fährt hoch.
+* Einschalten mit einem Tipp: Das Signal wird mehrmals und auf zwei Wegen gesendet, damit es auch bei eigenwilligen Routern oder Netzwerkkarten ankommt.
+* Ausschalten nach Bestätigung. Die App erzeugt ihren eigenen SSH-Schlüssel und gibt dir einen Befehl, den du einmal auf jedem Computer einfügst; dieser Schlüssel kann ihn ausschalten und sonst nichts.
+* Widget für den Startbildschirm mit An und Aus.
+* Kein Konto, keine Werbung, keine Server: Die App spricht nur mit deinen eigenen Computern.

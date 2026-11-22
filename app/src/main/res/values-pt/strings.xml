@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Wake on LAN (WoL)</string>
+    <string name="w_nombre">Computadores</string>
+    <string name="w_desc">Ligue e desligue os seus computadores a partir do ecrã principal</string>
+    <string name="w_vacio">Abra a app para adicionar um computador</string>
+    <string name="actualizar">Atualizar</string>
+    <string name="encender">Ligar</string>
+    <string name="apagar">Desligar</string>
+    <string name="est_encendido">Ligado</string>
+    <string name="est_apagado">Desligado</string>
+    <string name="est_desconocido">Desconhecido</string>
+    <string name="w_enviado">Sinal de arranque enviado para %1$s</string>
+    <string name="w_no_enviado">Não foi possível enviar o sinal de arranque. Verifique o endereço MAC.</string>
+</resources>

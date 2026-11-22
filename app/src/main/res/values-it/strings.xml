@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Wake on LAN (WoL)</string>
+    <string name="w_nombre">Computer</string>
+    <string name="w_desc">Accendi e spegni i tuoi computer dalla schermata Home</string>
+    <string name="w_vacio">Apri l’app per aggiungere un computer</string>
+    <string name="actualizar">Aggiorna</string>
+    <string name="encender">Accendi</string>
+    <string name="apagar">Spegni</string>
+    <string name="est_encendido">Acceso</string>
+    <string name="est_apagado">Spento</string>
+    <string name="est_desconocido">Sconosciuto</string>
+    <string name="w_enviado">Segnale di accensione inviato a %1$s</string>
+    <string name="w_no_enviado">Impossibile inviare il segnale di accensione. Controlla l’indirizzo MAC.</string>
+</resources>

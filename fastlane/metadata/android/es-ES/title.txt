@@ -1,1 +1,1 @@
-Encendido
+Wake on LAN (WoL)

@@ -1,0 +1,1 @@
+Computer übers Netzwerk einschalten und per SSH sauber herunterfahren

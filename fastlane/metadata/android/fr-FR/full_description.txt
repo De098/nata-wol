@@ -1,0 +1,7 @@
+Wake on LAN (WoL) allume les ordinateurs de la maison depuis votre téléphone grâce au Wake-on-LAN, et les éteint par SSH, proprement (comme depuis leur propre menu), pas en coupant le courant.
+
+* Liste des ordinateurs avec leur état : allumé, éteint ou en cours de démarrage.
+* Allumage en une touche : le signal part plusieurs fois et de deux façons différentes, pour passer même avec les box ou cartes réseau capricieuses.
+* Extinction après confirmation. L'appli crée sa propre clé SSH et vous donne une commande à coller une seule fois sur chaque ordinateur ; cette clé peut l'éteindre et rien d'autre.
+* Widget pour l'écran d'accueil avec Allumer et Éteindre.
+* Sans compte, sans pub et sans serveur : l'appli ne parle qu'à vos propres ordinateurs.

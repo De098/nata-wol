@@ -1,4 +1,4 @@
-# Encendido
+# Wake on LAN (WoL)
 
 App libre para Android que **enciende** ordenadores por la red (Wake-on-LAN) y los **apaga** de forma ordenada por SSH. Hermana de Recordatorios, Cartera y Gasolineras: mismo estilo, tema claro, sin cuentas ni servidores.
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nombre">PC Power</string>
+    <string name="nombre">Wake on LAN (WoL)</string>
     <string name="w_nombre">Computers</string>
     <string name="w_desc">Turn your computers on and off from the home screen</string>
     <string name="w_vacio">Open the app to add a computer</string>

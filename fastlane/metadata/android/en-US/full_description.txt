@@ -1,4 +1,4 @@
-PC Power turns on the computers at home from your phone using Wake-on-LAN, and shuts them down over SSH, properly (just like from their own menu), not by pulling the plug.
+Wake on LAN (WoL) turns on the computers at home from your phone using Wake-on-LAN, and shuts them down over SSH, properly (just like from their own menu), not by pulling the plug.
 
 * List of computers with their status: on, off or starting up.
 * Turn on with one tap: the signal is sent several times and two different ways, so it gets through even with fussy routers or network cards.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Wake on LAN (WoL)</string>
+    <string name="w_nombre">Computer</string>
+    <string name="w_desc">Schalte deine Computer vom Startbildschirm aus ein und aus</string>
+    <string name="w_vacio">Öffne die App, um einen Computer hinzuzufügen</string>
+    <string name="actualizar">Aktualisieren</string>
+    <string name="encender">An</string>
+    <string name="apagar">Aus</string>
+    <string name="est_encendido">An</string>
+    <string name="est_apagado">Aus</string>
+    <string name="est_desconocido">Unbekannt</string>
+    <string name="w_enviado">Wecksignal an %1$s gesendet</string>
+    <string name="w_no_enviado">Das Wecksignal konnte nicht gesendet werden. Prüfe die MAC-Adresse.</string>
+</resources>

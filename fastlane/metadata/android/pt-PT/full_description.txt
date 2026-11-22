@@ -1,0 +1,7 @@
+O Wake on LAN (WoL) liga os computadores de casa a partir do telemóvel com Wake-on-LAN e desliga-os por SSH como deve ser (tal como pelo próprio menu), sem tirar a ficha da tomada.
+
+* Lista de computadores com o respetivo estado: ligado, desligado ou a arrancar.
+* Ligar com um toque: o sinal é enviado várias vezes e de duas formas diferentes, para chegar mesmo com routers ou placas de rede esquisitos.
+* Desligar após confirmação. A app cria a sua própria chave SSH e dá-lhe um comando para colar uma única vez em cada computador; essa chave pode desligá-lo e mais nada.
+* Widget para o ecrã principal com Ligar e Desligar.
+* Sem conta, sem anúncios e sem servidores: só comunica com os seus próprios computadores.

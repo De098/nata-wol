@@ -1,0 +1,7 @@
+Wake on LAN (WoL) accende i computer di casa dal telefono con il Wake-on-LAN e li spegne via SSH come si deve (proprio come dal loro menu), non staccando la spina.
+
+* Elenco dei computer con il loro stato: acceso, spento o in avvio.
+* Accensione con un tocco: il segnale viene inviato più volte e in due modi diversi, così arriva anche con router o schede di rete schizzinosi.
+* Spegnimento dopo conferma. L'app crea la propria chiave SSH e ti dà un comando da incollare una sola volta su ogni computer; quella chiave può spegnerlo e nient'altro.
+* Widget per la schermata Home con Accendi e Spegni.
+* Nessun account, nessuna pubblicità e nessun server: parla solo con i tuoi computer.

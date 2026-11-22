@@ -1,0 +1,1 @@
+Allumez vos ordinateurs par le réseau et éteignez-les proprement par SSH

@@ -1,0 +1,1 @@
+Engega els ordinadors per la xarxa i apaga’ls bé per SSH

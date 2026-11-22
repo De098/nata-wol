@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nombre">Encendido</string>
+    <string name="nombre">Wake on LAN (WoL)</string>
     <string name="w_nombre">Ordenadores</string>
     <string name="w_desc">Enciende y apaga tus ordenadores desde la pantalla de inicio</string>
     <string name="w_vacio">Abre la app para añadir un ordenador</string>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Wake on LAN (WoL)</string>
+    <string name="w_nombre">Ordinateurs</string>
+    <string name="w_desc">Allumez et éteignez vos ordinateurs depuis l\'écran d\'accueil</string>
+    <string name="w_vacio">Ouvrez l\'appli pour ajouter un ordinateur</string>
+    <string name="actualizar">Actualiser</string>
+    <string name="encender">Allumer</string>
+    <string name="apagar">Éteindre</string>
+    <string name="est_encendido">Allumé</string>
+    <string name="est_apagado">Éteint</string>
+    <string name="est_desconocido">Inconnu</string>
+    <string name="w_enviado">Signal de réveil envoyé à %1$s</string>
+    <string name="w_no_enviado">Impossible d\'envoyer le signal de réveil. Vérifiez l\'adresse MAC.</string>
+</resources>

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nombre">Encendido</string>
-    <string name="w_nombre">Ordenadores</string>
-    <string name="w_desc">Enciende y apaga tus ordenadores desde la pantalla de inicio</string>
-    <string name="w_vacio">Abre la app para añadir un ordenador</string>
-    <string name="actualizar">Actualizar</string>
-    <string name="encender">Encender</string>
-    <string name="apagar">Apagar</string>
-    <string name="est_encendido">Encendido</string>
-    <string name="est_apagado">Apagado</string>
-    <string name="est_desconocido">Sin comprobar</string>
-    <string name="w_enviado">Señal de encendido enviada a %1$s</string>
-    <string name="w_no_enviado">No se ha podido mandar la señal. Revisa la dirección MAC.</string>
+    <string name="nombre">Wake on LAN (WoL)</string>
+    <string name="w_nombre">Ordinadors</string>
+    <string name="w_desc">Engega i apaga els ordinadors des de la pantalla d’inici</string>
+    <string name="w_vacio">Obre l’app per afegir un ordinador</string>
+    <string name="actualizar">Actualitza</string>
+    <string name="encender">Engega</string>
+    <string name="apagar">Apaga</string>
+    <string name="est_encendido">Engegat</string>
+    <string name="est_apagado">Apagat</string>
+    <string name="est_desconocido">Desconegut</string>
+    <string name="w_enviado">Senyal d’engegada enviat a %1$s</string>
+    <string name="w_no_enviado">No s’ha pogut enviar el senyal d’engegada. Comprova l’adreça MAC.</string>
 </resources>
