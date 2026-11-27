@@ -27,17 +27,19 @@ data class Equipo(
     val orden: String,             // orden de apagado que se manda por SSH
     val hostFuera: String = "",    // IP del ordenador por Tailscale (u otra VPN), si la de casa no contesta
     val puente: String = "",       // [usuario@]equipo[:puerto] siempre encendido en casa que lanza la señal por SSH
+    val sistema: String = "lin",   // "win" o "lin": qué instrucciones enseña la app y qué orden de apagado manda
 ) {
     fun json(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("mac", mac).put("host", host)
         .put("difusion", difusion).put("puertoWol", puertoWol).put("puertoVer", puertoVer)
         .put("usuario", usuario).put("puertoSsh", puertoSsh).put("orden", orden)
-        .put("hostFuera", hostFuera).put("puente", puente)
+        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema)
 
     /** Direcciones donde buscarlo: primero la de casa y luego la de fuera. */
     fun hosts(): List<String> = listOf(host, hostFuera).filter { it.isNotBlank() }.distinct()
 
     companion object {
         const val ORDEN_POR_DEFECTO = "sudo -n systemctl poweroff"
+        const val ORDEN_WINDOWS = "shutdown /s /t 0"
 
         fun de(o: JSONObject) = Equipo(
             id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
@@ -52,6 +54,8 @@ data class Equipo(
             orden = o.optString("orden").trim().ifBlank { ORDEN_POR_DEFECTO },
             hostFuera = o.optString("hostFuera").trim(),
             puente = o.optString("puente").trim(),
+            // los guardados antes de la 0.2 no lo tienen: eran Linux (la app solo daba la orden de Linux)
+            sistema = if (o.optString("sistema") == "win") "win" else "lin",
         )
     }
 }
@@ -119,7 +123,7 @@ object Equipos {
     fun despertar(e: Equipo): Boolean {
         val m = macBytes(e.mac) ?: return false
         val p = ByteArray(6) { 0xFF.toByte() } + (1..16).flatMap { m.asList() }
-        val destinos = linkedSetOf(e.difusion, "255.255.255.255")
+        val destinos = linkedSetOf(e.difusion) + difusionesLocales() + "255.255.255.255"
         val puertos = linkedSetOf(e.puertoWol, 7)
         var algo = false
         try {
@@ -135,6 +139,19 @@ object Equipos {
         } catch (_: Exception) {}
         return algo
     }
+
+    /**
+     * Direcciones de difusión de las redes a las que está conectado el móvil ahora (p. ej. 192.168.1.255 en la wifi
+     * de casa). Así no hay que pedírsela a nadie: hay redes que no dejan pasar 255.255.255.255. Las VPN como
+     * Tailscale no tienen difusión y no salen.
+     */
+    fun difusionesLocales(): List<String> = try {
+        java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .filter { try { it.isUp && !it.isLoopback } catch (_: Exception) { false } }
+            .flatMap { it.interfaceAddresses }
+            .mapNotNull { a -> a.broadcast?.takeIf { a.address is java.net.Inet4Address }?.hostAddress }
+            .distinct()
+    } catch (_: Exception) { emptyList() }
 
     /** Resultado de encender: si salió la señal y qué pasó con el puente ("" = no hay puente). */
     data class Encendido(val ok: Boolean, val puente: String)

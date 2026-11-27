@@ -58,10 +58,31 @@ object Ssh {
         var r: Pair<Resultado, String> = Resultado.NO_RESPONDE to ""
         for (h in e.hosts()) {
             // apagando, el corte de la conexión es normal: −1 también vale
-            r = ejecutar(c, e.usuario, h, e.puertoSsh, e.orden, "huella_${e.id}", 6000, true)
+            val orden = if (e.sistema == "win") Equipo.ORDEN_WINDOWS else e.orden
+            r = ejecutar(c, e.usuario, h, e.puertoSsh, orden, "huella_${e.id}", 6000, true)
             if (r.first != Resultado.NO_RESPONDE) break
         }
         return r
+    }
+
+    /**
+     * «Probar» del formulario: entra en el ordenador con la llave del móvil y sale SIN mandar ninguna orden (con la
+     * llave preparada, cualquier orden lo apagaría). Dice si contesta, si acepta la llave o si la suya ha cambiado.
+     */
+    fun probarPc(c: Context, e: Equipo): Pair<Resultado, String> {
+        if (e.usuario.isBlank() || e.hosts().isEmpty()) return Resultado.SIN_USUARIO to ""
+        var r: Pair<Resultado, String> = Resultado.NO_RESPONDE to ""
+        for (h in e.hosts()) {
+            r = ejecutar(c, e.usuario, h, e.puertoSsh, null, "huella_${e.id}", 0, false, 6000)
+            if (r.first != Resultado.NO_RESPONDE) break
+        }
+        return r
+    }
+
+    /** Igual con el puente: entra y sale sin pedirle que lance la señal. */
+    fun probarPuente(c: Context, e: Equipo): Pair<Resultado, String> {
+        val (u, h, pt) = partirPuente(e.puente) ?: return Resultado.ERROR to "puente"
+        return ejecutar(c, u, h, pt, null, "huellap_${e.id}", 0, false, 6000)
     }
 
     /** «[usuario@]equipo[:puerto]» → (usuario, equipo, puerto). Termux acepta cualquier usuario. */
@@ -89,7 +110,8 @@ object Ssh {
         return ejecutar(c, u, h, pt, "despertar $mac $dif", "huellap_${e.id}", 3000, false, 6000)   // corto: el widget tiene unos 10 s
     }
 
-    private fun ejecutar(c: Context, usuario: String, host: String, puerto: Int, orden: String, claveHuella: String,
+    /** orden = null: solo entra (comprueba la llave) y sale. */
+    private fun ejecutar(c: Context, usuario: String, host: String, puerto: Int, orden: String?, claveHuella: String,
                          esperaMs: Long, corteVale: Boolean, conectarMs: Int = 8000): Pair<Resultado, String> {
         asegurarLlave(c)
         val jsch = JSch()
@@ -113,6 +135,7 @@ object Ssh {
             val antes = Equipos.huellaClave(c, claveHuella)
             if (antes != null && antes != huella) return Resultado.LLAVE_CAMBIADA to huella
             if (antes == null) Equipos.guardarHuellaClave(c, claveHuella, huella)
+            if (orden == null) return Resultado.OK to ""
 
             val ch = s.openChannel("exec") as ChannelExec
             ch.setCommand(orden)
@@ -128,6 +151,7 @@ object Ssh {
             return when {
                 codigo == 0 || (codigo == -1 && corteVale) -> Resultado.OK to ""
                 "password" in texto.lowercase() || "contraseña" in texto.lowercase() ||
+                    "denied" in texto.lowercase() || "denegado" in texto.lowercase() ||   // Windows: «Acceso denegado»
                     "interactive authentication" in texto.lowercase() -> Resultado.SIN_PERMISO to texto
                 else -> Resultado.ERROR to texto.ifBlank { "código $codigo" }
             }

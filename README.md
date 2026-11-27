@@ -4,18 +4,26 @@ App libre para Android que **enciende** ordenadores por la red (Wake-on-LAN) y l
 
 ## Cómo funciona
 
-- **Encender:** manda el paquete mágico de Wake-on-LAN tres veces, a la dirección de difusión de la red y a 255.255.255.255, a los puertos 9 (o el elegido) y 7. En la BIOS del ordenador tiene que estar permitido el encendido por red (normalmente: ErP desactivado y Wake on LAN activado).
-- **Saber si está encendido:** intenta una conexión TCP corta a un puerto (22 por defecto) cada pocos segundos mientras la app está a la vista.
-- **Apagar:** se conecta por SSH con una llave ECDSA creada en el móvil y ejecuta `sudo -n systemctl poweroff`. La llave del ordenador se apunta la primera vez y, si cambia, no se manda nada sin preguntar.
+- **Encender:** manda el paquete mágico de Wake-on-LAN tres veces a toda la red de casa (a la dirección de difusión de la wifi a la que está conectado el móvil, que la app calcula sola, y a 255.255.255.255), a los puertos 9 (o el elegido) y 7. Se apunta por la **MAC**: con el ordenador apagado no hay IP a la que mandarlo.
+- **Saber si está encendido:** intenta una conexión TCP corta al puerto SSH (22 por defecto) cada pocos segundos mientras la app está a la vista.
+- **Apagar:** se conecta por SSH con una llave ECDSA creada en el móvil. La llave del ordenador se apunta la primera vez y, si cambia, no se manda nada sin preguntar.
+- **Desde fuera de casa (Tailscale u otra VPN):** el estado y el apagado prueban también la IP de Tailscale del ordenador. Para encender, la app pide por SSH a un **puente** (un aparato siempre encendido en casa, por ejemplo un móvil viejo con Termux) que lance la señal en la red de casa.
+- **Probar:** cada parte del formulario tiene un botón «Probar» que comprueba la conexión y la llave **sin apagar nada**.
 
-## Preparar un ordenador (Linux) para el apagado
+## Preparar el ordenador
 
-En la app, botón de la llave → «Copiar orden», y pegarla una vez en una terminal del ordenador. La orden:
+El formulario de cada ordenador está en tres tarjetas: **1 Encender** (nombre y MAC), **2 Ver y apagar** (IP, usuario) y **3 Desde fuera** (IP de Tailscale y puente). Las instrucciones y las órdenes salen en pestañas **Windows / Linux**.
 
-1. añade la llave del móvil a `~/.ssh/authorized_keys` con `restrict,command="sudo -n systemctl poweroff"`, de modo que esa llave **solo** puede apagar;
-2. crea `/etc/sudoers.d/encendido` para que el usuario pueda ejecutar `systemctl poweroff` sin contraseña.
+Para encender, en el ordenador hay que activar Wake on LAN en la BIOS y, en Windows, además «Reactivar el equipo» y «Wake on Magic Packet» en la tarjeta de red y quitar el «Inicio rápido». Tiene que ir por cable.
 
-El ordenador necesita el servidor SSH en marcha (`sudo systemctl enable --now sshd`).
+Para apagar, «Preparar este ordenador» da una orden para pegar una vez:
+
+- **Windows 10/11** (Terminal como administrador): instala y arranca el servidor OpenSSH de Windows, abre el puerto 22 en el cortafuegos si hace falta y añade la llave del móvil a `administrators_authorized_keys` con `restrict,command="shutdown /s /t 0"`.
+- **Linux:** añade la llave a `~/.ssh/authorized_keys` con `restrict,command="sudo -n systemctl poweroff"` y crea `/etc/sudoers.d/encendido` para apagar sin contraseña. Necesita el servidor SSH en marcha (`sudo systemctl enable --now sshd`).
+
+En los dos casos, esa llave **solo** puede apagar el ordenador.
+
+El puente se prepara igual, con su orden: instala `~/despertar.py` y deja que la llave del móvil solo pueda lanzar la señal de encendido.
 
 ## Cómo está hecha
 

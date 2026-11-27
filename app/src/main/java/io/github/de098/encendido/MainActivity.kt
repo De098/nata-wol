@@ -38,6 +38,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private val comprobando = AtomicBoolean(false)
     @Volatile private var pendiente: String? = null
+    /** Huellas apuntadas con «Probar» antes de guardar (para no borrarlas al guardar con la dirección nueva). */
+    private val probados = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     private inner class Puente {
         /** Lista de ordenadores con su último estado conocido. */
@@ -45,7 +47,10 @@ class MainActivity : Activity() {
         fun lista(): String {
             val a = JSONArray()
             for (e in Equipos.lista(this@MainActivity))
-                a.put(e.json().put("estado", Equipos.estadoGuardado(this@MainActivity, e.id).name))
+                a.put(e.json().put("estado", Equipos.estadoGuardado(this@MainActivity, e.id).name)
+                    // ya entró alguna vez (en «Probar» o al apagar / encender por el puente): esa parte está lista
+                    .put("probadoPc", Equipos.huella(this@MainActivity, e.id) != null)
+                    .put("probadoPuente", Equipos.huellaClave(this@MainActivity, "huellap_${e.id}") != null))
             return a.toString()
         }
 
@@ -58,9 +63,12 @@ class MainActivity : Activity() {
             if (e.nombre.isBlank()) return "falta_nombre"
             if (Equipos.macBytes(e.mac) == null) return "mac_mal"
             val vieja = Equipos.buscar(this@MainActivity, e.id)
-            // si cambia a dónde se conecta, la llave apuntada del ordenador ya no sirve
-            if (vieja != null && (vieja.host != e.host || vieja.puertoSsh != e.puertoSsh)) Equipos.guardarHuella(this@MainActivity, e.id, null)
-            if (vieja != null && vieja.puente != e.puente) Equipos.guardarHuellaClave(this@MainActivity, "huellap_${e.id}", null)
+            // si cambia a dónde se conecta, la llave apuntada del ordenador ya no sirve (salvo si se acaba de apuntar con «Probar»)
+            if (vieja != null && (vieja.host != e.host || vieja.puertoSsh != e.puertoSsh) && "huella_${e.id}" !in probados)
+                Equipos.guardarHuella(this@MainActivity, e.id, null)
+            if (vieja != null && vieja.puente != e.puente && "huellap_${e.id}" !in probados)
+                Equipos.guardarHuellaClave(this@MainActivity, "huellap_${e.id}", null)
+            probados.remove("huella_${e.id}"); probados.remove("huellap_${e.id}")
             Equipos.guardar(this@MainActivity, e)
             Widgets.actualizarTodos(this@MainActivity)
             return ""
@@ -102,6 +110,31 @@ class MainActivity : Activity() {
                 val (r, detalle) = if (e == null) Ssh.Resultado.ERROR to "" else
                     try { Ssh.apagar(this@MainActivity, e) } catch (x: Exception) { Ssh.Resultado.ERROR to (x.message ?: "") }
                 js(JSONObject().put("tipo", "apagar").put("id", id).put("res", r.clave).put("detalle", detalle))
+            }
+        }
+
+        /**
+         * Botones «Probar» del formulario, con lo que haya escrito (aún sin guardar). que = "enc" (manda la señal),
+         * "pc" (entra por SSH y sale, sin apagar) o "puente" (igual con el puente). Contesta con {tipo: "probar"}.
+         */
+        @JavascriptInterface
+        fun probar(que: String, t: String) {
+            val o = try { JSONObject(t) } catch (_: Exception) { return }
+            thread {
+                val e = Equipo.de(o)
+                val (res, detalle) = try {
+                    when (que) {
+                        "enc" -> (if (Equipos.despertar(e)) "ok" else "no_enviado") to ""
+                        "pc" -> if (e.usuario.isBlank())
+                            (if (e.hosts().isNotEmpty() && Equipos.responde(e)) "solo_ver" else "no_responde") to ""
+                        else Ssh.probarPc(this@MainActivity, e).let { (r, d) -> r.clave to d }
+                        "puente" -> Ssh.probarPuente(this@MainActivity, e).let { (r, d) -> r.clave to d }
+                        else -> "error" to ""
+                    }
+                } catch (x: Exception) { "error" to (x.message ?: "") }
+                if (res == "ok" && que == "pc") probados.add("huella_${e.id}")
+                if (res == "ok" && que == "puente") probados.add("huellap_${e.id}")
+                js(JSONObject().put("tipo", "probar").put("que", que).put("res", res).put("detalle", detalle))
             }
         }
 

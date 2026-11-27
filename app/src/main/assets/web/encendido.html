@@ -80,6 +80,44 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 #aviso { position: fixed; left: 16px; right: 16px; bottom: 24px; max-width: 528px; margin: 0 auto; background: var(--texto); color: #fff;
   border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 20; transition: opacity .2s; }
 #aviso.fuera { opacity: 0; pointer-events: none; }
+/* formulario en 3 tarjetas (0.2) */
+.tj { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+.tj.lista { border-color: var(--verde); }
+.tjcab { display: flex; align-items: center; padding: 12px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sel); color: var(--acento); font-weight: 900;
+  display: flex; align-items: center; justify-content: center; margin-right: 10px; }
+.tj.lista .num { background: var(--verde); color: #fff; }
+.tjtit { flex: 1; min-width: 0; }
+.tjtit b { display: block; font-size: 1.05rem; }
+.tjtit small { color: var(--suave); font-size: .82rem; }
+.pildora { flex: none; font-size: .8rem; font-weight: 800; padding: 3px 9px; border-radius: 20px; background: var(--linea); color: var(--suave); margin-left: 6px; }
+.tj.lista .pildora { background: #e3f4ea; color: var(--verde); }
+.flecha { margin-left: 8px; color: var(--suave); transition: transform .2s; }
+.tj.abierta .flecha { transform: rotate(180deg); }
+.tjcuerpo { display: none; padding: 0 12px 14px; border-top: 1px solid var(--linea); }
+.tj.abierta .tjcuerpo { display: block; }
+.dlg .tj details { background: var(--fondo); }
+.dlg details ol, .prep ol { margin: 6px 0 10px; padding-left: 20px; font-size: .88rem; }
+.dlg details li, .prep li { margin: 4px 0; }
+.dlg details p { font-size: .88rem; }
+.pest { display: flex; background: var(--linea); border-radius: 10px; padding: 3px; margin: 8px 0 6px; }
+.pest span { flex: 1; text-align: center; font-weight: 800; font-size: .88rem; padding: 7px 0; border-radius: 8px; cursor: pointer; color: var(--suave); }
+.pest span.on { background: var(--tarjeta); color: var(--acento); box-shadow: 0 1px 3px rgba(36, 31, 49, .15); }
+.prep { margin-top: 12px; background: var(--sel); border-radius: 12px; padding: 10px 12px; }
+.prep .acciones { margin-top: 4px; }
+.res { margin-top: 10px; border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: .92rem; }
+.res.ok { background: #e3f4ea; color: var(--verde); }
+.res.mal { background: var(--rojo-fondo); color: var(--rojo); }
+.res.esp { background: var(--sel); color: var(--acento); }
+.res button { margin-top: 8px; width: 100%; }
+.dlg .botones2 { display: flex; margin-top: 14px; }
+.dlg .botones2 button { flex: 1; min-width: 0; }
+.dlg .botones2 button + button { margin-left: 8px; }
+.dlg .fila2 > div.corto { flex: 0 0 96px; }
+/* etiquetas de cada ordenador en la lista */
+.chips { display: flex; flex-wrap: wrap; margin-top: 8px; }
+.chip { font-size: .78rem; font-weight: 800; border-radius: 20px; padding: 2px 10px; background: var(--linea); color: var(--suave); margin: 0 6px 4px 0; }
+.chip.on { background: #e3f4ea; color: var(--verde); }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -87,9 +125,6 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 <main>
   <div class="cab">
     <h1><img src="/logo.svg" alt=""><span data-t="app">Wake on LAN (WoL)</span></h1>
-    <button class="icono" id="bllave" data-t-aria="llave" data-t-title="llave">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></svg>
-    </button>
   </div>
   <div id="lista"></div>
   <button class="grande" id="banadir" data-t="anadir">Añadir ordenador</button>
@@ -134,6 +169,8 @@ function textoEstado(e) {
 
 const LAPIZ = '<svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
 
+const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + esc(tr(k)) + '</span>';
+
 function pinta() {
   const l = $("lista");
   if (!S.lista.length) { l.innerHTML = '<div class="msg">' + esc(tr("vacio")) + '</div>'; return; }
@@ -142,7 +179,8 @@ function pinta() {
     const dir = [e.host].filter(Boolean).join("");
     return '<div class="equipo" data-id="' + esc(e.id) + '"><div class="arriba"><span class="punto ' + cls + '"></span>' +
       '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + (cls === "on" ? "on" : "") + '">' +
-      esc(txt) + '</b>' + (dir ? " · " + esc(dir) : "") + '</div></div>' +
+      esc(txt) + '</b>' + (dir ? " · " + esc(dir) : "") + '</div>' +
+      '<div class="chips">' + chip(true, "ch_enc") + chip(!!e.usuario && !!(e.host || e.hostFuera), "ch_apa") + chip(!!e.puente, "ch_fuera") + '</div></div>' +
       '<button class="icono" data-acc="editar" aria-label="' + esc(tr("editar")) + '" title="' + esc(tr("editar")) + '">' + LAPIZ + '</button></div>' +
       '<div class="botones"><button class="primario" data-acc="encender">' + esc(tr("encender")) + '</button>' +
       (e.usuario ? '<button class="peligro" data-acc="apagar"' + (S.ocupado[e.id] ? " disabled" : "") + '>' + esc(tr("apagar")) + '</button>' : "") +
@@ -193,9 +231,9 @@ window.alNativo = function (m) {
       $("dsi").onclick = () => { Enc.olvidarLlavePuente(e.id); cerrar(); encender(e); };
       $("dno").onclick = cerrar;
     } else if (m.puente === "llave_no") {
-      abrir('<p>' + esc(tr("p_llave_no")) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("ver_llave")) +
+      abrir('<p>' + esc(tr("p_llave_no")) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("como_preparar")) +
         '</button><button id="dno">' + esc(tr("cerrar")) + '</button></div>');
-      $("dsi").onclick = verLlave; $("dno").onclick = cerrar;
+      $("dsi").onclick = () => formulario(e, 3); $("dno").onclick = cerrar;
     }
     if (m.ok) {
       if (e.estado !== "ENCENDIDO") S.trans[e.id] = { que: "enc", hasta: Date.now() + ESPERA_MS };
@@ -214,76 +252,240 @@ window.alNativo = function (m) {
       $("dsi").onclick = () => { Enc.olvidarLlavePc(e.id); cerrar(); apagar(e); };
       $("dno").onclick = cerrar;
     } else if (m.res === "llave_no" || m.res === "sin_permiso") {
-      abrir('<p>' + esc(tr("r_" + m.res, e.nombre)) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("ver_llave")) +
+      abrir('<p>' + esc(tr("r_" + m.res, e.nombre)) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("como_preparar")) +
         '</button><button id="dno">' + esc(tr("cerrar")) + '</button></div>');
-      $("dsi").onclick = verLlave; $("dno").onclick = cerrar;
+      $("dsi").onclick = () => formulario(e, 2); $("dno").onclick = cerrar;
     } else if (m.res === "no_responde" || m.res === "sin_usuario") aviso(tr("r_" + m.res, e.nombre));
     else aviso(tr("r_error", e.nombre, m.detalle || ""));
     pinta();
+  } else if (m.tipo === "probar") {
+    resultadoProbar(m);
   } else if (m.tipo === "pedirApagar") {
     const e = S.lista.find(x => x.id === m.id); if (e) confirmarApagar(e);
   }
 };
 
-// ---------- formulario ----------
+// ---------- formulario: tres tarjetas (1 Encender, 2 Ver y apagar, 3 Desde fuera) ----------
 function campo(id, et, valor, opc) {
   opc = opc || {};
   return '<label for="' + id + '">' + esc(tr(et)) + '</label><input id="' + id + '" value="' + esc(valor === undefined ? "" : valor) + '"' +
     (opc.ph ? ' placeholder="' + esc(opc.ph) + '"' : "") + (opc.num ? ' inputmode="numeric"' : "") +
     ' autocomplete="off" autocapitalize="' + (opc.may ? "words" : "off") + '" spellcheck="false">' +
-    (opc.ayuda ? '<div class="ayuda">' + esc(tr(opc.ayuda)) + '</div>' : "");
+    (opc.ayuda ? '<div class="ayuda">' + md(tr(opc.ayuda)) + '</div>' : "");
 }
+
+// texto con **negrita** (lo demás, escapado)
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const pasos = k => '<ol>' + tr(k).map(x => '<li>' + md(x) + '</li>').join("") + '</ol>';
 
 function macBonita(t) {
   const h = String(t).replace(/[^0-9a-fA-F]/g, "").toUpperCase();
   return h.length === 12 ? h.match(/../g).join(":") : String(t).trim();
 }
+const macValida = t => /^[0-9a-fA-F]{12}$/.test(String(t).replace(/[\s:.\-]/g, ""));
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-function formulario(e) {
+// «[usuario@]IP[:puerto]» ⇄ tres casillas
+function partirPuente(p) {
+  let s = String(p || "").trim(), u = "", pt = "";
+  if (s.includes("@")) { u = s.slice(0, s.indexOf("@")); s = s.slice(s.indexOf("@") + 1); }
+  if ((s.match(/:/g) || []).length === 1) { pt = s.slice(s.indexOf(":") + 1); s = s.slice(0, s.indexOf(":")); }
+  return { u: u, h: s, p: pt };
+}
+function juntarPuente(u, h, p) {
+  h = h.trim(); if (!h) return "";
+  p = String(p).trim();
+  return (u.trim() ? u.trim() + "@" : "") + h + (p && p !== "22" ? ":" + p : "");
+}
+
+// F: lo que se está editando (id fijo desde el principio, para que «Probar» apunte la llave en su sitio)
+let F = null;
+
+function pestanas() {
+  return '<div class="pest"><span data-so="win">Windows</span><span data-so="lin">Linux</span></div>';
+}
+function bloqueSo(so, html) { return '<div class="so so-' + so + '">' + html + '</div>'; }
+function ponerSo(so) {
+  F.so = so;
+  document.querySelectorAll(".dlg .pest span").forEach(x => x.classList.toggle("on", x.dataset.so === so));
+  document.querySelectorAll(".dlg .so").forEach(x => { x.hidden = !x.classList.contains("so-" + so); });
+}
+
+function tarjeta(n, tit, sub, cuerpo, abierta) {
+  return '<div class="tj' + (abierta ? " abierta" : "") + '" id="tj' + n + '"><div class="tjcab"><div class="num">' + n + '</div>' +
+    '<div class="tjtit"><b>' + esc(tr(tit)) + '</b><small>' + esc(tr(sub)) + '</small></div>' +
+    '<span class="pildora" id="pil' + n + '"></span><span class="flecha">▾</span></div><div class="tjcuerpo">' + cuerpo + '</div></div>';
+}
+
+function datosForm() {
+  const pssh = parseInt($("fpssh").value, 10) || 22;
+  return { id: F.e.id, nombre: $("fnombre").value, mac: macBonita($("fmac").value), host: $("fhost").value, usuario: $("fusuario").value,
+    difusion: F.e.difusion || "255.255.255.255", puertoWol: parseInt($("fpwol").value, 10) || 9,
+    puertoSsh: pssh, puertoVer: pssh,   // se mira si está encendido por el mismo puerto del SSH
+    orden: F.e.orden || "sudo -n systemctl poweroff", sistema: F.so,
+    hostFuera: $("fhostf").value, puente: juntarPuente($("fpus").value, $("fpip").value, $("fppu").value) };
+}
+
+function repintarTarjetas() {
+  const o = datosForm();
+  const poner = (n, ok, k) => { $("tj" + n).classList.toggle("lista", ok); $("pil" + n).textContent = tr(k); };
+  const t1 = !!o.nombre.trim() && macValida(o.mac);
+  poner(1, t1, t1 ? "t_lista" : "t_falta");
+  if (!o.host.trim()) poner(2, false, "t_sin_poner");
+  else if (!o.usuario.trim()) poner(2, true, "t_solo_ver");
+  else poner(2, F.prob.pc, F.prob.pc ? "t_lista" : "t_falta_probar");
+  if (!o.puente) poner(3, false, o.hostFuera.trim() ? "t_falta_puente" : "t_sin_poner");
+  else poner(3, F.prob.puente, F.prob.puente ? "t_lista" : "t_falta_probar");
+}
+
+function resultado(n, clase, html) {
+  const r = $("fr" + n); if (!r) return;
+  r.className = "res " + clase; r.innerHTML = html; r.hidden = false;
+}
+
+/** abrir: número de la tarjeta que se abre (2 o 3 llegan con su «Preparar» desplegado). */
+function formulario(e, abrirN) {
   const nuevo = !e;
-  e = e || { difusion: "255.255.255.255", puertoWol: 9, puertoVer: 22, puertoSsh: 22, orden: "sudo -n systemctl poweroff" };
+  e = Object.assign({}, e || { id: nuevoId(), difusion: "255.255.255.255", puertoWol: 9, puertoSsh: 22, sistema: "win" });
+  F = { e: e, nuevo: nuevo, so: e.sistema === "lin" ? "lin" : "win", prob: { pc: !!e.probadoPc, puente: !!e.probadoPuente } };
+  if (!abrirN) abrirN = nuevo ? 1 : 0;
+  const pu = partirPuente(e.puente), k = Enc.llave();
+
+  const c1 = campo("fnombre", "f_nombre", e.nombre, { ph: tr("f_nombre_ph"), may: true }) +
+    campo("fmac", "f_mac", e.mac, { ph: "74:56:3C:4D:A1:C1", ayuda: "f_mac_ayuda2" }) +
+    '<details' + (nuevo ? " open" : "") + '><summary>' + esc(tr("mac_donde")) + '</summary>' + pestanas() +
+    bloqueSo("win", pasos("win_mac")) + bloqueSo("lin", pasos("lin_mac")) + '<p>' + md(tr("cable")) + '</p></details>' +
+    '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true, ayuda: "f_pwol_ayuda" }) + '</details>' +
+    '<div class="botones2"><button id="fp1">' + esc(tr("probar_enc")) + '</button></div><div class="res" id="fr1" hidden></div>';
+
+  const c2 = campo("fhost", "f_host2", e.host, { ph: "192.168.1.20", ayuda: "f_host_ayuda2" }) +
+    campo("fusuario", "f_usuario", e.usuario, { ayuda: "f_usuario_ayuda2" }) +
+    '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true, ayuda: "f_pssh_ayuda" }) + '</details>' +
+    '<div class="botones2"><button class="primario" id="fprep2">' + esc(tr("preparar_pc")) + '</button><button id="fp2">' + esc(tr("probar")) + '</button></div>' +
+    '<div class="prep" id="fprep2c"' + (abrirN === 2 ? "" : " hidden") + '><b id="fprept"></b>' + pestanas() +
+    bloqueSo("win", pasos("win_prep") + '<pre class="codigo">' + esc(ordenWindows(k)) + '</pre><p class="nota">' + md(tr("win_usuario")) + '</p>') +
+    bloqueSo("lin", pasos("lin_prep") + '<pre class="codigo">' + esc(ordenLlave(k)) + '</pre><p class="nota">' + md(tr("llave_txt3")) + '</p>') +
+    '<div class="acciones"><button class="primario" id="fcop2">' + esc(tr("copiar_orden")) + '</button><button id="fcom2">' + esc(tr("compartir")) + '</button></div>' +
+    '<p class="nota">' + md(tr("solo_apagar")) + '</p>' +
+    '<details><summary>' + esc(tr("llave_mano")) + '</summary><p>' + esc(tr("llave_sola")) + '</p><pre class="codigo">' + esc(k) + '</pre>' +
+    '<div class="acciones"><button id="fcopl">' + esc(tr("copiar_llave")) + '</button><button id="fnueva">' + esc(tr("llave_nueva")) + '</button></div></details></div>' +
+    '<div class="res" id="fr2" hidden></div>';
+
+  const c3 = '<p class="nota" style="margin-top:12px">' + md(tr("fuera_txt2")) + '</p>' +
+    campo("fhostf", "f_hostf", e.hostFuera, { ph: "100.106.242.72", ayuda: "f_hostf_ayuda2" }) +
+    '<div class="fila2"><div>' + campo("fpip", "f_pip", pu.h, { ph: "100.64.6.24" }) + '</div><div class="corto">' +
+    campo("fppu", "f_ppu", pu.p, { ph: "22", num: true }) + '</div></div>' +
+    campo("fpus", "f_pus", pu.u, { ayuda: "puente_ayuda2" }) +
+    '<div class="botones2"><button class="primario" id="fprep3">' + esc(tr("preparar_puente")) + '</button><button id="fp3">' + esc(tr("probar")) + '</button></div>' +
+    '<div class="prep" id="fprep3c"' + (abrirN === 3 ? "" : " hidden") + '>' + pasos("puente_pasos") + '<pre class="codigo">' + esc(ordenPuente(k)) + '</pre>' +
+    '<div class="acciones"><button class="primario" id="fcop3">' + esc(tr("copiar_orden")) + '</button><button id="fcom3">' + esc(tr("compartir")) + '</button></div>' +
+    '<p class="nota">' + md(tr("solo_despertar")) + '</p></div><div class="res" id="fr3" hidden></div>';
+
   abrir('<h2>' + esc(tr(nuevo ? "nuevo" : "cambiar")) + '</h2>' +
-    campo("fnombre", "f_nombre", e.nombre, { ph: tr("f_nombre_ph"), may: true }) +
-    campo("fmac", "f_mac", e.mac, { ph: "74:56:3C:4D:A1:C1", ayuda: "f_mac_ayuda" }) +
-    campo("fhost", "f_host", e.host, { ph: "192.168.1.135", ayuda: "f_host_ayuda" }) +
-    campo("fusuario", "f_usuario", e.usuario, { ayuda: "f_usuario_ayuda" }) +
-    '<details><summary>' + esc(tr("mas")) + '</summary>' +
-    campo("fdifusion", "f_difusion", e.difusion, { ayuda: "f_difusion_ayuda" }) +
-    '<div class="fila2"><div>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true }) + '</div><div>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true }) + '</div></div>' +
-    campo("fpver", "f_pver", e.puertoVer, { num: true }) +
-    campo("forden", "f_orden", e.orden, { ayuda: "f_orden_ayuda" }) + '</details>' +
-    '<details' + (e.hostFuera || e.puente ? ' open' : '') + '><summary>' + esc(tr("fuera")) + '</summary>' +
-    '<p class="nota">' + esc(tr("fuera_txt")) + '</p>' +
-    campo("fhostf", "f_hostf", e.hostFuera, { ph: "100.106.242.72", ayuda: "f_hostf_ayuda" }) +
-    campo("fpuente", "f_puente", e.puente, { ph: "100.64.6.24:8022", ayuda: "f_puente_ayuda" }) + '</details>' +
+    tarjeta(1, "t1_tit", "t1_sub", c1, abrirN === 1) + tarjeta(2, "t2_tit", "t2_sub", c2, abrirN === 2) + tarjeta(3, "t3_tit", "t3_sub", c3, abrirN === 3) +
     '<div class="error" id="ferror" hidden></div>' +
     '<div class="acciones"><button class="primario" id="fguardar">' + esc(tr("guardar")) + '</button><button id="fcancelar">' + esc(tr("cancelar")) + '</button>' +
     (nuevo ? "" : '<button class="peligro" id="fborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
+
+  ponerSo(F.so);
+  document.querySelectorAll(".dlg .pest span").forEach(x => x.onclick = () => ponerSo(x.dataset.so));
+  document.querySelectorAll(".dlg .tjcab").forEach(c => c.onclick = () => c.parentNode.classList.toggle("abierta"));
+  const nombreYa = () => $("fnombre").value.trim() || tr("este_pc");
+  $("fprept").textContent = tr("prep_pc_tit", nombreYa());
+  document.querySelectorAll(".dlg input").forEach(i => i.addEventListener("input", () => {
+    if (["fhost", "fusuario", "fpssh"].includes(i.id)) F.prob.pc = false;
+    if (["fpip", "fppu", "fpus"].includes(i.id)) F.prob.puente = false;
+    if (i.id === "fnombre") $("fprept").textContent = tr("prep_pc_tit", nombreYa());
+    repintarTarjetas();
+  }));
   $("fmac").onblur = () => { $("fmac").value = macBonita($("fmac").value); };
+  repintarTarjetas();
+
+  // preparar: enseña u oculta la orden
+  $("fprep2").onclick = () => { $("fprep2c").hidden = !$("fprep2c").hidden; };
+  $("fprep3").onclick = () => { $("fprep3c").hidden = !$("fprep3c").hidden; };
+  $("fcop2").onclick = () => { Enc.copiar(F.so === "win" ? ordenWindows(k) : ordenLlave(k)); aviso(tr("copiado")); };
+  $("fcom2").onclick = () => Enc.compartir(F.so === "win" ? ordenWindows(k) : ordenLlave(k));
+  $("fcop3").onclick = () => { Enc.copiar(ordenPuente(k)); aviso(tr("copiado")); };
+  $("fcom3").onclick = () => Enc.compartir(ordenPuente(k));
+  $("fcopl").onclick = () => { Enc.copiar(k); aviso(tr("copiado")); };
+  $("fnueva").onclick = () => llaveNueva(e);
+
+  // probar (con lo escrito, sin guardar)
+  $("fp1").onclick = () => {
+    if (!macValida($("fmac").value)) return resultado(1, "mal", esc(tr("pb_falta_mac")));
+    resultado(1, "esp", esc(tr("pb_enviando"))); Enc.probar("enc", JSON.stringify(datosForm()));
+  };
+  $("fp2").onclick = () => {
+    if (!$("fhost").value.trim()) return resultado(2, "mal", esc(tr("pb_falta_ip")));
+    resultado(2, "esp", esc(tr("pb_espera"))); Enc.probar("pc", JSON.stringify(datosForm()));
+  };
+  $("fp3").onclick = () => {
+    if (!$("fpip").value.trim()) return resultado(3, "mal", esc(tr("pb_falta_puente")));
+    resultado(3, "esp", esc(tr("pb_espera"))); Enc.probar("puente", JSON.stringify(datosForm()));
+  };
+
   $("fcancelar").onclick = cerrar;
   $("fguardar").onclick = () => {
-    const o = { id: e.id || "", nombre: $("fnombre").value, mac: macBonita($("fmac").value), host: $("fhost").value, usuario: $("fusuario").value,
-      difusion: $("fdifusion").value, puertoWol: parseInt($("fpwol").value, 10) || 9, puertoSsh: parseInt($("fpssh").value, 10) || 22,
-      puertoVer: parseInt($("fpver").value, 10) || 22, orden: $("forden").value,
-      hostFuera: $("fhostf").value, puente: $("fpuente").value };
-    const r = Enc.guardar(JSON.stringify(o));
-    if (r) { const f = $("ferror"); f.textContent = tr(r); f.hidden = false; return; }
+    const r = Enc.guardar(JSON.stringify(datosForm()));
+    if (r) { const f = $("ferror"); f.textContent = tr(r); f.hidden = false; if (r === "mac_mal" || r === "falta_nombre") $("tj1").classList.add("abierta"); return; }
     cerrar(); cargarLista(); pinta(); comprobar();
   };
   if (!nuevo) $("fborrar").onclick = () => {
     abrir('<p>' + esc(tr("borrar_q", e.nombre)) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("borrar")) +
       '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
     $("dsi").onclick = () => { Enc.borrar(e.id); delete S.trans[e.id]; cerrar(); cargarLista(); pinta(); };
-    $("dno").onclick = () => formulario(e);
+    $("dno").onclick = () => formulario(S.lista.find(x => x.id === e.id) || null);
   };
   if (nuevo) setTimeout(() => $("fnombre").focus(), 150);
+  if (abrirN === 2 || abrirN === 3) setTimeout(() => $("tj" + abrirN).scrollIntoView({ block: "start" }), 50);
 }
 
-// ---------- llave del móvil ----------
+/** Respuesta de los botones «Probar». */
+function resultadoProbar(m) {
+  if (!F || !$("fr1")) return;
+  const n = $("fnombre").value.trim() || tr("este_pc");
+  const aceptar = q => {
+    resultado(q === "pc" ? 2 : 3, "mal", esc(tr("pb_llave_cambiada")) + '<button class="peligro" id="facep">' + esc(tr("aceptar_nueva")) + '</button>');
+    $("facep").onclick = () => {
+      if (q === "pc") { Enc.olvidarLlavePc(F.e.id); $("fp2").onclick(); } else { Enc.olvidarLlavePuente(F.e.id); $("fp3").onclick(); }
+    };
+  };
+  if (m.que === "enc") {
+    if (m.res === "ok") resultado(1, "ok", esc(tr("pb_enc_ok"))); else resultado(1, "mal", esc(tr("no_enviado")));
+  } else if (m.que === "pc") {
+    if (m.res === "ok") { F.prob.pc = true; resultado(2, "ok", esc(tr("pb_pc_ok", n))); }
+    else if (m.res === "solo_ver") resultado(2, "ok", esc(tr("pb_solo_ver", n)));
+    else if (m.res === "no_responde") resultado(2, "mal", esc(tr("pb_no_responde", n)));
+    else if (m.res === "llave_no") { resultado(2, "mal", esc(tr("pb_pc_llave_no", n))); $("fprep2c").hidden = false; }
+    else if (m.res === "llave_cambiada") aceptar("pc");
+    else if (m.res === "sin_usuario") resultado(2, "mal", esc(tr("pb_falta_ip")));
+    else resultado(2, "mal", esc(tr("pb_error", m.detalle || "")));
+  } else if (m.que === "puente") {
+    if (m.res === "ok") { F.prob.puente = true; resultado(3, "ok", esc(tr("pb_puente_ok"))); }
+    else if (m.res === "no_responde") resultado(3, "mal", esc(tr("pb_puente_no")));
+    else if (m.res === "llave_no") { resultado(3, "mal", esc(tr("pb_puente_llave_no"))); $("fprep3c").hidden = false; }
+    else if (m.res === "llave_cambiada") aceptar("puente");
+    else if (m.detalle === "puente") resultado(3, "mal", esc(tr("pb_puente_mal")));
+    else resultado(3, "mal", esc(tr("pb_error", m.detalle || "")));
+  }
+  repintarTarjetas();
+}
+
+// ---------- órdenes para preparar el ordenador y el puente ----------
 function ordenLlave(k) {
-  // deja que esta llave solo pueda apagar (restrict + command) y da permiso para apagar sin contraseña
+  // Linux: deja que esta llave solo pueda apagar (restrict + command) y da permiso para apagar sin contraseña
   return "mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'restrict,command=\"sudo -n systemctl poweroff\" " + k +
     "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo \"$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff\" | sudo tee /etc/sudoers.d/encendido >/dev/null && sudo chmod 440 /etc/sudoers.d/encendido && echo OK";
+}
+
+function ordenWindows(k) {
+  // Windows 10/11, en la Terminal (administrador): instala y arranca el SSH que trae Windows, abre su puerto en el
+  // cortafuegos si hace falta y pone la llave para cuentas de administrador, que solo puede apagar
+  return "Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null; Set-Service sshd -StartupType Automatic; Start-Service sshd; " +
+    "if (-not (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)) { New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName 'OpenSSH Server (sshd)' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null }; " +
+    "$f = \"$env:ProgramData\\ssh\\administrators_authorized_keys\"; Add-Content -Path $f -Value 'restrict,command=\"shutdown /s /t 0\" " + k + "'; " +
+    "icacls $f /inheritance:r /grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F' | Out-Null; echo OK";
 }
 
 function ordenPuente(k) {
@@ -306,29 +508,12 @@ function ordenPuente(k) {
     "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo OK";
 }
 
-function verLlave() {
-  const k = Enc.llave(), o = ordenLlave(k);
-  abrir('<h2>' + esc(tr("llave")) + '</h2><p>' + esc(tr("llave_txt1")) + '</p><p>' + esc(tr("llave_txt2")) + '</p>' +
-    '<pre class="codigo">' + esc(o) + '</pre><div class="acciones"><button class="primario" id="lcopo">' + esc(tr("copiar_orden")) +
-    '</button><button id="lcomp">' + esc(tr("compartir")) + '</button></div><p class="nota">' + esc(tr("llave_txt3")) + '</p>' +
-    '<p class="nota">' + esc(tr("llave_sola")) + '</p><pre class="codigo">' + esc(k) + '</pre>' +
-    '<div class="acciones"><button id="lcopl">' + esc(tr("copiar_llave")) + '</button></div>' +
-    '<h2>' + esc(tr("puente")) + '</h2><p>' + esc(tr("puente_txt")) + '</p>' +
-    '<pre class="codigo">' + esc(ordenPuente(k)) + '</pre><div class="acciones"><button id="lcopp">' + esc(tr("copiar_orden")) + '</button></div>' +
-    '<p class="nota">' + esc(tr("puente_nota")) + '</p>' +
-    '<div class="acciones"><button id="lnueva">' + esc(tr("llave_nueva")) +
-    '</button><button id="lcerrar">' + esc(tr("cerrar")) + '</button></div>');
-  $("lcopp").onclick = () => { Enc.copiar(ordenPuente(k)); aviso(tr("copiado")); };
-  $("lcopo").onclick = () => { Enc.copiar(o); aviso(tr("copiado")); };
-  $("lcomp").onclick = () => Enc.compartir(o);
-  $("lcopl").onclick = () => { Enc.copiar(k); aviso(tr("copiado")); };
-  $("lcerrar").onclick = cerrar;
-  $("lnueva").onclick = () => {
-    abrir('<p>' + esc(tr("llave_nueva_q")) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("crear")) +
-      '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
-    $("dsi").onclick = () => { Enc.nuevaLlave(); verLlave(); };
-    $("dno").onclick = verLlave;
-  };
+function llaveNueva(e) {
+  abrir('<p>' + esc(tr("llave_nueva_q")) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("crear")) +
+    '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+  const volver = () => formulario(F && !F.nuevo ? S.lista.find(x => x.id === e.id) || null : null, 2);
+  $("dsi").onclick = () => { Enc.nuevaLlave(); cargarLista(); volver(); };
+  $("dno").onclick = volver;
 }
 
 // ---------- ventanas y avisos ----------
@@ -350,7 +535,6 @@ setInterval(comprobar, 4000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargarLista(); pinta(); comprobar(); } });
 
 $("banadir").onclick = () => formulario(null);
-$("bllave").onclick = verLlave;
 traducirPagina(); cargarLista();
 // al abrir, el estado guardado puede ser viejo: se pone «Comprobando…» hasta la primera respuesta
 S.lista.forEach(e => { e.estado = ""; });
