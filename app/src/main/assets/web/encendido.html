@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-t="app">Encendido</title>
+<title data-t="app">Wake on LAN (WoL)</title>
 <meta name="theme-color" content="#f6f5f4">
 <style>
 /* fuente Nunito (SIL Open Font License 1.1, ver nunito-LICENCIA.txt), guardada aquí */
@@ -86,7 +86,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 <body>
 <main>
   <div class="cab">
-    <h1><img src="/logo.svg" alt=""><span data-t="app">Encendido</span></h1>
+    <h1><img src="/logo.svg" alt=""><span data-t="app">Wake on LAN (WoL)</span></h1>
     <button class="icono" id="bllave" data-t-aria="llave" data-t-title="llave">
       <svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></svg>
     </button>
@@ -126,7 +126,7 @@ function textoEstado(e) {
   const t = S.trans[e.id];
   if (t && t.que === "enc") return ["espera", tr("est_encendiendo")];
   if (t && t.que === "apa") return ["espera", tr("est_apagando")];
-  if (!e.host) return ["", tr("est_sin_ip")];
+  if (!e.host && !e.hostFuera) return ["", tr("est_sin_ip")];
   if (e.estado === "ENCENDIDO") return ["on", tr("est_encendido")];
   if (e.estado === "APAGADO") return ["off", tr("est_apagado")];
   return ["", tr("est_desconocido")];
@@ -187,9 +187,22 @@ window.alNativo = function (m) {
     pinta();
   } else if (m.tipo === "encender") {
     const e = S.lista.find(x => x.id === m.id); if (!e) return;
+    if (m.puente === "llave_cambiada") {
+      abrir('<p>' + esc(tr("p_llave_cambiada", e.nombre)) + '</p>' +
+        '<div class="acciones"><button class="peligro" id="dsi">' + esc(tr("aceptar_nueva")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+      $("dsi").onclick = () => { Enc.olvidarLlavePuente(e.id); cerrar(); encender(e); };
+      $("dno").onclick = cerrar;
+    } else if (m.puente === "llave_no") {
+      abrir('<p>' + esc(tr("p_llave_no")) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("ver_llave")) +
+        '</button><button id="dno">' + esc(tr("cerrar")) + '</button></div>');
+      $("dsi").onclick = verLlave; $("dno").onclick = cerrar;
+    }
     if (m.ok) {
       if (e.estado !== "ENCENDIDO") S.trans[e.id] = { que: "enc", hasta: Date.now() + ESPERA_MS };
-      aviso(tr("enviado", e.nombre)); pinta(); comprobar();
+      // si el puente falló, la señal solo salió por la red local: se avisa
+      if (m.puente && m.puente !== "ok") { if (m.puente !== "llave_no" && m.puente !== "llave_cambiada") aviso(tr("p_fallo", e.nombre)); }
+      else aviso(tr("enviado", e.nombre));
+      pinta(); comprobar();
     } else aviso(tr("no_enviado"));
   } else if (m.tipo === "apagar") {
     const e = S.lista.find(x => x.id === m.id); delete S.ocupado[m.id];
@@ -239,6 +252,10 @@ function formulario(e) {
     '<div class="fila2"><div>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true }) + '</div><div>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true }) + '</div></div>' +
     campo("fpver", "f_pver", e.puertoVer, { num: true }) +
     campo("forden", "f_orden", e.orden, { ayuda: "f_orden_ayuda" }) + '</details>' +
+    '<details' + (e.hostFuera || e.puente ? ' open' : '') + '><summary>' + esc(tr("fuera")) + '</summary>' +
+    '<p class="nota">' + esc(tr("fuera_txt")) + '</p>' +
+    campo("fhostf", "f_hostf", e.hostFuera, { ph: "100.106.242.72", ayuda: "f_hostf_ayuda" }) +
+    campo("fpuente", "f_puente", e.puente, { ph: "100.64.6.24:8022", ayuda: "f_puente_ayuda" }) + '</details>' +
     '<div class="error" id="ferror" hidden></div>' +
     '<div class="acciones"><button class="primario" id="fguardar">' + esc(tr("guardar")) + '</button><button id="fcancelar">' + esc(tr("cancelar")) + '</button>' +
     (nuevo ? "" : '<button class="peligro" id="fborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
@@ -247,7 +264,8 @@ function formulario(e) {
   $("fguardar").onclick = () => {
     const o = { id: e.id || "", nombre: $("fnombre").value, mac: macBonita($("fmac").value), host: $("fhost").value, usuario: $("fusuario").value,
       difusion: $("fdifusion").value, puertoWol: parseInt($("fpwol").value, 10) || 9, puertoSsh: parseInt($("fpssh").value, 10) || 22,
-      puertoVer: parseInt($("fpver").value, 10) || 22, orden: $("forden").value };
+      puertoVer: parseInt($("fpver").value, 10) || 22, orden: $("forden").value,
+      hostFuera: $("fhostf").value, puente: $("fpuente").value };
     const r = Enc.guardar(JSON.stringify(o));
     if (r) { const f = $("ferror"); f.textContent = tr(r); f.hidden = false; return; }
     cerrar(); cargarLista(); pinta(); comprobar();
@@ -268,14 +286,39 @@ function ordenLlave(k) {
     "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo \"$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff\" | sudo tee /etc/sudoers.d/encendido >/dev/null && sudo chmod 440 /etc/sudoers.d/encendido && echo OK";
 }
 
+function ordenPuente(k) {
+  // programita que lanza la señal en la red de casa; la llave del móvil solo puede ejecutar este programa
+  const py = [
+    'import os,re,socket,time',
+    'a=os.environ.get("SSH_ORIGINAL_COMMAND","").split()',
+    'assert len(a)>1 and a[0]=="despertar","orden"',
+    'm=re.sub("[^0-9A-Fa-f]","",a[1])',
+    'assert len(m)==12,"MAC"',
+    'd=a[2] if len(a)>2 and re.fullmatch(r"[0-9.]+",a[2]) else "255.255.255.255"',
+    'p=bytes.fromhex("FF"*6+m*16)',
+    's=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)',
+    's.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)',
+    'for i in range(3):',
+    ' for h in {d,"255.255.255.255"}:',
+    '  for t in (9,7): s.sendto(p,(h,t))',
+    ' time.sleep(.15)'].join("\n");
+  return "cat > ~/despertar.py <<'FIN'\n" + py + "\nFIN\nmkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'restrict,command=\"python3 ~/despertar.py\" " + k +
+    "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo OK";
+}
+
 function verLlave() {
   const k = Enc.llave(), o = ordenLlave(k);
   abrir('<h2>' + esc(tr("llave")) + '</h2><p>' + esc(tr("llave_txt1")) + '</p><p>' + esc(tr("llave_txt2")) + '</p>' +
     '<pre class="codigo">' + esc(o) + '</pre><div class="acciones"><button class="primario" id="lcopo">' + esc(tr("copiar_orden")) +
     '</button><button id="lcomp">' + esc(tr("compartir")) + '</button></div><p class="nota">' + esc(tr("llave_txt3")) + '</p>' +
     '<p class="nota">' + esc(tr("llave_sola")) + '</p><pre class="codigo">' + esc(k) + '</pre>' +
-    '<div class="acciones"><button id="lcopl">' + esc(tr("copiar_llave")) + '</button><button id="lnueva">' + esc(tr("llave_nueva")) +
+    '<div class="acciones"><button id="lcopl">' + esc(tr("copiar_llave")) + '</button></div>' +
+    '<h2>' + esc(tr("puente")) + '</h2><p>' + esc(tr("puente_txt")) + '</p>' +
+    '<pre class="codigo">' + esc(ordenPuente(k)) + '</pre><div class="acciones"><button id="lcopp">' + esc(tr("copiar_orden")) + '</button></div>' +
+    '<p class="nota">' + esc(tr("puente_nota")) + '</p>' +
+    '<div class="acciones"><button id="lnueva">' + esc(tr("llave_nueva")) +
     '</button><button id="lcerrar">' + esc(tr("cerrar")) + '</button></div>');
+  $("lcopp").onclick = () => { Enc.copiar(ordenPuente(k)); aviso(tr("copiado")); };
   $("lcopo").onclick = () => { Enc.copiar(o); aviso(tr("copiado")); };
   $("lcomp").onclick = () => Enc.compartir(o);
   $("lcopl").onclick = () => { Enc.copiar(k); aviso(tr("copiado")); };

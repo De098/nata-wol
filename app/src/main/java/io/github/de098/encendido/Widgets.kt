@@ -85,7 +85,7 @@ class WEquipos : AppWidgetProvider() {
                 thread {
                     try {
                         val e = Equipos.buscar(c, id)
-                        val ok = e != null && Equipos.despertar(e)
+                        val ok = e != null && Equipos.encender(c, e).ok
                         val txt = if (ok) c.getString(R.string.w_enviado, e!!.nombre) else c.getString(R.string.w_no_enviado)
                         Handler(Looper.getMainLooper()).post { Toast.makeText(c, txt, Toast.LENGTH_SHORT).show() }
                     } finally { pend.finish() }

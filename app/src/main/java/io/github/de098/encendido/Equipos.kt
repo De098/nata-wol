@@ -25,10 +25,16 @@ data class Equipo(
     val usuario: String,           // usuario SSH; vacío = sin apagado remoto
     val puertoSsh: Int,
     val orden: String,             // orden de apagado que se manda por SSH
+    val hostFuera: String = "",    // IP del ordenador por Tailscale (u otra VPN), si la de casa no contesta
+    val puente: String = "",       // [usuario@]equipo[:puerto] siempre encendido en casa que lanza la señal por SSH
 ) {
     fun json(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("mac", mac).put("host", host)
         .put("difusion", difusion).put("puertoWol", puertoWol).put("puertoVer", puertoVer)
         .put("usuario", usuario).put("puertoSsh", puertoSsh).put("orden", orden)
+        .put("hostFuera", hostFuera).put("puente", puente)
+
+    /** Direcciones donde buscarlo: primero la de casa y luego la de fuera. */
+    fun hosts(): List<String> = listOf(host, hostFuera).filter { it.isNotBlank() }.distinct()
 
     companion object {
         const val ORDEN_POR_DEFECTO = "sudo -n systemctl poweroff"
@@ -44,6 +50,8 @@ data class Equipo(
             usuario = o.optString("usuario").trim(),
             puertoSsh = o.optInt("puertoSsh", 22).takeIf { it in 1..65535 } ?: 22,
             orden = o.optString("orden").trim().ifBlank { ORDEN_POR_DEFECTO },
+            hostFuera = o.optString("hostFuera").trim(),
+            puente = o.optString("puente").trim(),
         )
     }
 }
@@ -79,7 +87,7 @@ object Equipos {
 
     fun borrar(c: Context, id: String) {
         guardarLista(c, lista(c).filter { it.id != id })
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("estado_$id").remove("huella_$id").apply()
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("estado_$id").remove("huella_$id").remove("huellap_$id").apply()
     }
 
     fun estadoGuardado(c: Context, id: String): Estado =
@@ -91,8 +99,10 @@ object Equipos {
 
     /** Huella de la llave del ordenador, apuntada la primera vez que se le manda apagar. */
     fun huella(c: Context, id: String): String? = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("huella_$id", null)
-    fun guardarHuella(c: Context, id: String, h: String?) =
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply { if (h == null) remove("huella_$id") else putString("huella_$id", h) }.apply()
+    fun guardarHuella(c: Context, id: String, h: String?) = guardarHuellaClave(c, "huella_$id", h)
+    fun huellaClave(c: Context, k: String): String? = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(k, null)
+    fun guardarHuellaClave(c: Context, k: String, h: String?) =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply { if (h == null) remove(k) else putString(k, h) }.apply()
 
     /** MAC en bytes, o null si no son 12 cifras hexadecimales. */
     fun macBytes(mac: String): ByteArray? {
@@ -126,11 +136,24 @@ object Equipos {
         return algo
     }
 
-    /** ¿Responde el puerto TCP? (encendido) */
-    fun responde(e: Equipo, ms: Int = 1500): Boolean {
-        if (e.host.isBlank()) return false
-        return try {
-            Socket().use { it.connect(InetSocketAddress(e.host, e.puertoVer), ms); true }
+    /** Resultado de encender: si salió la señal y qué pasó con el puente ("" = no hay puente). */
+    data class Encendido(val ok: Boolean, val puente: String)
+
+    /**
+     * Manda la señal por la red local y, si hay puente, también desde él por SSH (para encender desde fuera
+     * de casa, p. ej. por Tailscale). Si hay puente, lo que cuenta es lo que diga el puente.
+     */
+    fun encender(c: Context, e: Equipo): Encendido {
+        val local = despertar(e)
+        if (e.puente.isBlank()) return Encendido(local, "")
+        val (r, _) = try { Ssh.despertarPorPuente(c, e) } catch (_: Exception) { Ssh.Resultado.ERROR to "" }
+        return Encendido(r == Ssh.Resultado.OK || local, r.clave)
+    }
+
+    /** ¿Responde el puerto TCP? (encendido) Prueba la dirección de casa y, si no, la de fuera. */
+    fun responde(e: Equipo, ms: Int = 1500): Boolean = e.hosts().any { h ->
+        try {
+            Socket().use { it.connect(InetSocketAddress(h, e.puertoVer), ms); true }
         } catch (_: Exception) { false }
     }
 
@@ -139,9 +162,9 @@ object Equipos {
         if (l.isEmpty()) return emptyMap()
         val pool = Executors.newFixedThreadPool(minOf(8, l.size))
         try {
-            val fut = l.map { e -> e to pool.submit(Callable { if (e.host.isBlank()) Estado.DESCONOCIDO else if (responde(e)) Estado.ENCENDIDO else Estado.APAGADO }) }
+            val fut = l.map { e -> e to pool.submit(Callable { if (e.hosts().isEmpty()) Estado.DESCONOCIDO else if (responde(e)) Estado.ENCENDIDO else Estado.APAGADO }) }
             return fut.associate { (e, f) ->
-                val r = try { f.get(4, TimeUnit.SECONDS) } catch (_: Exception) { Estado.DESCONOCIDO }
+                val r = try { f.get(5, TimeUnit.SECONDS) } catch (_: Exception) { Estado.DESCONOCIDO }
                 guardarEstado(c, e.id, r)
                 e.id to r
             }

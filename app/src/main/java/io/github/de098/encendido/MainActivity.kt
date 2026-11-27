@@ -60,6 +60,7 @@ class MainActivity : Activity() {
             val vieja = Equipos.buscar(this@MainActivity, e.id)
             // si cambia a dónde se conecta, la llave apuntada del ordenador ya no sirve
             if (vieja != null && (vieja.host != e.host || vieja.puertoSsh != e.puertoSsh)) Equipos.guardarHuella(this@MainActivity, e.id, null)
+            if (vieja != null && vieja.puente != e.puente) Equipos.guardarHuellaClave(this@MainActivity, "huellap_${e.id}", null)
             Equipos.guardar(this@MainActivity, e)
             Widgets.actualizarTodos(this@MainActivity)
             return ""
@@ -89,8 +90,8 @@ class MainActivity : Activity() {
         fun encender(id: String) {
             thread {
                 val e = Equipos.buscar(this@MainActivity, id)
-                val ok = e != null && Equipos.despertar(e)
-                js(JSONObject().put("tipo", "encender").put("id", id).put("ok", ok))
+                val r = if (e == null) Equipos.Encendido(false, "") else Equipos.encender(this@MainActivity, e)
+                js(JSONObject().put("tipo", "encender").put("id", id).put("ok", r.ok).put("puente", r.puente))
             }
         }
 
@@ -108,6 +109,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun olvidarLlavePc(id: String) = Equipos.guardarHuella(this@MainActivity, id, null)
 
+        /** Igual, pero la del puente. */
+        @JavascriptInterface
+        fun olvidarLlavePuente(id: String) = Equipos.guardarHuellaClave(this@MainActivity, "huellap_$id", null)
+
         /** Llave pública del móvil (la crea si hace falta). */
         @JavascriptInterface
         fun llave(): String = try { Ssh.llavePublica(this@MainActivity) } catch (_: Exception) { "" }
@@ -115,7 +120,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun nuevaLlave(): String {
             Ssh.nuevaLlave(this@MainActivity)
-            for (e in Equipos.lista(this@MainActivity)) Equipos.guardarHuella(this@MainActivity, e.id, null)
+            for (e in Equipos.lista(this@MainActivity)) {
+                Equipos.guardarHuella(this@MainActivity, e.id, null)
+                Equipos.guardarHuellaClave(this@MainActivity, "huellap_${e.id}", null)
+            }
             return llave()
         }
 

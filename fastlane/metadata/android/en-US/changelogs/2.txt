@@ -1,0 +1,1 @@
+Turn computers on from outside home (Tailscale or another VPN) through an always-on relay at home; check status and shut down via the Tailscale IP; command to set up the relay; new languages: French, German, Italian and Portuguese.

@@ -9,7 +9,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Apagado por SSH. La app tiene su propia llave (ECDSA P-256, creada en el móvil la primera vez y guardada en la
+ * Apagado por SSH (y encendido a través de un puente). La app tiene su propia llave (ECDSA P-256, creada en el móvil la primera vez y guardada en la
  * carpeta privada de la app); la parte pública se pone en el ~/.ssh/authorized_keys de cada ordenador.
  * La llave del ordenador se apunta la primera vez (como hace ssh) y, si un día cambia, no se manda nada.
  */
@@ -52,17 +52,54 @@ object Ssh {
         asegurarLlave(c)
     }
 
+    /** Apaga: prueba la dirección de casa y, si no contesta, la de fuera (Tailscale). */
     fun apagar(c: Context, e: Equipo): Pair<Resultado, String> {
-        if (e.usuario.isBlank() || e.host.isBlank()) return Resultado.SIN_USUARIO to ""
+        if (e.usuario.isBlank() || e.hosts().isEmpty()) return Resultado.SIN_USUARIO to ""
+        var r: Pair<Resultado, String> = Resultado.NO_RESPONDE to ""
+        for (h in e.hosts()) {
+            // apagando, el corte de la conexión es normal: −1 también vale
+            r = ejecutar(c, e.usuario, h, e.puertoSsh, e.orden, "huella_${e.id}", 6000, true)
+            if (r.first != Resultado.NO_RESPONDE) break
+        }
+        return r
+    }
+
+    /** «[usuario@]equipo[:puerto]» → (usuario, equipo, puerto). Termux acepta cualquier usuario. */
+    fun partirPuente(p: String): Triple<String, String, Int>? {
+        var s = p.trim()
+        if (s.isEmpty()) return null
+        val usuario = if ('@' in s) s.substringBefore('@').also { s = s.substringAfter('@') } else "wol"
+        var puerto = 22
+        if (s.count { it == ':' } == 1) {     // con más de un «:» sería IPv6 sin puerto
+            puerto = s.substringAfter(':').toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+            s = s.substringBefore(':')
+        }
+        if (s.isBlank() || usuario.isBlank()) return null
+        return Triple(usuario, s, puerto)
+    }
+
+    /**
+     * Pide al puente (equipo siempre encendido en casa) que lance la señal: «despertar MAC difusión».
+     * En el puente, la llave del móvil va con command= apuntando a un programita que lee SSH_ORIGINAL_COMMAND.
+     */
+    fun despertarPorPuente(c: Context, e: Equipo): Pair<Resultado, String> {
+        val (u, h, pt) = partirPuente(e.puente) ?: return Resultado.ERROR to "puente"
+        val mac = Equipos.macBytes(e.mac)?.joinToString(":") { "%02X".format(it) } ?: return Resultado.ERROR to "mac"
+        val dif = e.difusion.filter { it.isDigit() || it == '.' }.ifBlank { "255.255.255.255" }
+        return ejecutar(c, u, h, pt, "despertar $mac $dif", "huellap_${e.id}", 3000, false, 6000)   // corto: el widget tiene unos 10 s
+    }
+
+    private fun ejecutar(c: Context, usuario: String, host: String, puerto: Int, orden: String, claveHuella: String,
+                         esperaMs: Long, corteVale: Boolean, conectarMs: Int = 8000): Pair<Resultado, String> {
         asegurarLlave(c)
         val jsch = JSch()
         jsch.addIdentity(COMENTARIO, privada(c).readBytes(), publica(c).readBytes(), null)
-        val s = jsch.getSession(e.usuario, e.host, e.puertoSsh)
-        // la llave del ordenador la comprobamos nosotros abajo, antes de mandar la orden
+        val s = jsch.getSession(usuario, host, puerto)
+        // la llave del otro equipo la comprobamos nosotros abajo, antes de mandar la orden
         s.setConfig("StrictHostKeyChecking", "no")
         s.setConfig("PreferredAuthentications", "publickey")
         try {
-            try { s.connect(8000) } catch (x: JSchException) {
+            try { s.connect(conectarMs) } catch (x: JSchException) {
                 val m = (x.message ?: "").lowercase()
                 return when {
                     "auth" in m -> Resultado.LLAVE_NO to ""
@@ -73,24 +110,23 @@ object Ssh {
                 }
             }
             val huella = s.hostKey.getFingerPrint(jsch)
-            val antes = Equipos.huella(c, e.id)
+            val antes = Equipos.huellaClave(c, claveHuella)
             if (antes != null && antes != huella) return Resultado.LLAVE_CAMBIADA to huella
-            if (antes == null) Equipos.guardarHuella(c, e.id, huella)
+            if (antes == null) Equipos.guardarHuellaClave(c, claveHuella, huella)
 
             val ch = s.openChannel("exec") as ChannelExec
-            ch.setCommand(e.orden)
+            ch.setCommand(orden)
             val err = ByteArrayOutputStream()
             ch.setErrStream(err, true)
             ch.inputStream   // abre la salida (si no, algunos servidores esperan)
             ch.connect(5000)
-            // poweroff corta la conexión enseguida: esperamos como mucho 6 s a que acabe la orden
-            val fin = System.currentTimeMillis() + 6000
+            val fin = System.currentTimeMillis() + esperaMs
             while (!ch.isClosed && s.isConnected && System.currentTimeMillis() < fin) Thread.sleep(100)
             val codigo = ch.exitStatus
             ch.disconnect()
             val texto = err.toString().trim()
             return when {
-                codigo == 0 || codigo == -1 -> Resultado.OK to ""    // −1: se cortó porque ya se estaba apagando
+                codigo == 0 || (codigo == -1 && corteVale) -> Resultado.OK to ""
                 "password" in texto.lowercase() || "contraseña" in texto.lowercase() ||
                     "interactive authentication" in texto.lowercase() -> Resultado.SIN_PERMISO to texto
                 else -> Resultado.ERROR to texto.ifBlank { "código $codigo" }

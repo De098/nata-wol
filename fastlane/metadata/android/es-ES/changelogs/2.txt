@@ -1,0 +1,1 @@
+Encender desde fuera de casa (Tailscale u otra VPN) a través de un puente siempre encendido en casa; ver el estado y apagar por la IP de Tailscale; orden para preparar el puente; idiomas nuevos: francés, alemán, italiano y portugués.
