@@ -1084,6 +1084,7 @@ Object.assign(TEXTOS.pt, {
 
 // ---------- 0.5: grupos de ordenadores ----------
 Object.assign(TEXTOS.es, {
+  anadir_fab: "Añadir", que_anadir: "¿Qué quieres añadir?",
   grupo_nuevo: "Nuevo grupo", grupo_cambiar: "Cambiar grupo", g_nombre: "Nombre del grupo", g_equipos: "Ordenadores del grupo",
   grupo_pocos: "Elige al menos dos ordenadores.", enc_todos: "Encender todos", apa_todos: "Apagar todos",
   apa_todos_q: n => `¿Apagar el grupo «${n}»?`, apa_todos_txt: "Se mandará apagar a estos ordenadores:",
@@ -1092,6 +1093,7 @@ Object.assign(TEXTOS.es, {
 });
 
 Object.assign(TEXTOS.en, {
+  anadir_fab: "Add", que_anadir: "What do you want to add?",
   grupo_nuevo: "New group", grupo_cambiar: "Edit group", g_nombre: "Group name", g_equipos: "Computers in the group",
   grupo_pocos: "Pick at least two computers.", enc_todos: "Turn all on", apa_todos: "Shut all down",
   apa_todos_q: n => `Shut down the group “${n}”?`, apa_todos_txt: "These computers will be told to shut down:",
@@ -1100,6 +1102,7 @@ Object.assign(TEXTOS.en, {
 });
 
 Object.assign(TEXTOS.fr, {
+  anadir_fab: "Ajouter", que_anadir: "Que voulez-vous ajouter ?",
   grupo_nuevo: "Nouveau groupe", grupo_cambiar: "Modifier le groupe", g_nombre: "Nom du groupe", g_equipos: "Ordinateurs du groupe",
   grupo_pocos: "Choisissez au moins deux ordinateurs.", enc_todos: "Tout allumer", apa_todos: "Tout éteindre",
   apa_todos_q: n => `Éteindre le groupe « ${n} » ?`, apa_todos_txt: "L’extinction sera demandée à ces ordinateurs :",
@@ -1108,6 +1111,7 @@ Object.assign(TEXTOS.fr, {
 });
 
 Object.assign(TEXTOS.ca, {
+  anadir_fab: "Afegeix", que_anadir: "Què vols afegir?",
   grupo_nuevo: "Grup nou", grupo_cambiar: "Canvia el grup", g_nombre: "Nom del grup", g_equipos: "Ordinadors del grup",
   grupo_pocos: "Tria almenys dos ordinadors.", enc_todos: "Engega’ls tots", apa_todos: "Apaga’ls tots",
   apa_todos_q: n => `Apagar el grup «${n}»?`, apa_todos_txt: "S’enviarà l’ordre d’apagar a aquests ordinadors:",
@@ -1116,6 +1120,7 @@ Object.assign(TEXTOS.ca, {
 });
 
 Object.assign(TEXTOS.de, {
+  anadir_fab: "Hinzufügen", que_anadir: "Was möchtest du hinzufügen?",
   grupo_nuevo: "Neue Gruppe", grupo_cambiar: "Gruppe ändern", g_nombre: "Name der Gruppe", g_equipos: "Computer in der Gruppe",
   grupo_pocos: "Wähle mindestens zwei Computer aus.", enc_todos: "Alle einschalten", apa_todos: "Alle ausschalten",
   apa_todos_q: n => `Gruppe „${n}“ ausschalten?`, apa_todos_txt: "Diese Computer werden heruntergefahren:",
@@ -1124,6 +1129,7 @@ Object.assign(TEXTOS.de, {
 });
 
 Object.assign(TEXTOS.it, {
+  anadir_fab: "Aggiungi", que_anadir: "Cosa vuoi aggiungere?",
   grupo_nuevo: "Nuovo gruppo", grupo_cambiar: "Modifica gruppo", g_nombre: "Nome del gruppo", g_equipos: "Computer del gruppo",
   grupo_pocos: "Scegli almeno due computer.", enc_todos: "Accendi tutti", apa_todos: "Spegni tutti",
   apa_todos_q: n => `Spegnere il gruppo «${n}»?`, apa_todos_txt: "Verrà inviato lo spegnimento a questi computer:",
@@ -1132,6 +1138,7 @@ Object.assign(TEXTOS.it, {
 });
 
 Object.assign(TEXTOS.pt, {
+  anadir_fab: "Adicionar", que_anadir: "O que quer adicionar?",
   grupo_nuevo: "Novo grupo", grupo_cambiar: "Alterar grupo", g_nombre: "Nome do grupo", g_equipos: "Computadores do grupo",
   grupo_pocos: "Escolha pelo menos dois computadores.", enc_todos: "Ligar todos", apa_todos: "Desligar todos",
   apa_todos_q: n => `Desligar o grupo «${n}»?`, apa_todos_txt: "Será enviada a ordem de desligar a estes computadores:",

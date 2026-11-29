@@ -14,7 +14,10 @@
   --sel: #e6effb; --rojo: #c01c28; --rojo-fondo: #fde4e4; --borde: #78858f; --linea: #e3e1e6; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.4 "Nunito", system-ui, sans-serif; }
-main { max-width: 560px; margin: 0 auto; padding: 12px 16px 24px; }
+main { max-width: 560px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); }   /* abajo, hueco para el botón flotante */
+.flotante { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 56px; padding: 0 24px;
+  background: var(--acento); color: #fff; border-color: var(--acento); font-size: 1.1rem; font-weight: 700;
+  border-radius: 28px; box-shadow: 0 3px 10px rgba(0,0,0,.25); z-index: 5; }
 button { font: inherit; color: inherit; background: var(--tarjeta); border-radius: 12px; min-height: 48px; padding: 0 16px;
   border: 2px solid var(--borde); font-weight: 700; cursor: pointer; }
 button:active { background: var(--sel); }
@@ -33,6 +36,7 @@ button.icono svg { width: 26px; height: 26px; display: block; }
 .estrecho .cab h1 { font-size: 1.3rem; }
 .estrecho .cab h1 img { display: none; }
 .estrecho main { padding-left: 10px; padding-right: 10px; }
+.estrecho .flotante { padding: 0 18px; right: 10px; }
 .estrecho .botones button { padding: 0 8px; }
 /* una tarjeta por ordenador */
 .equipo { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 12px; }
@@ -148,8 +152,8 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
     <h1><img src="/logo.svg" alt=""><span data-t="app">Wake on LAN (WoL)</span></h1>
   </div>
   <div id="lista"></div>
-  <button class="grande" id="banadir" data-t="anadir">Añadir ordenador</button>
-  <button class="grande" id="bgrupo" data-t="grupo_nuevo" style="margin-top:10px" hidden>Nuevo grupo</button>
+  <!-- botón flotante «＋ Añadir», como en Cartera y Recordatorios: con 2 ordenadores o más pregunta si ordenador o grupo -->
+  <button class="flotante" id="banadir"><span aria-hidden="true">＋ </span><span data-t="anadir_fab">Añadir</span></button>
 </main>
 <div id="capa" class="capa" hidden><div class="dlg" id="dlg"></div></div>
 <div id="aviso" class="fuera" role="status"></div>
@@ -211,7 +215,6 @@ const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + esc(tr(
 
 function pinta() {
   const l = $("lista");
-  $("bgrupo").hidden = S.lista.length < 2;
   if (!S.lista.length) { l.innerHTML = '<div class="msg">' + esc(tr("vacio")) + '</div>'; return; }
   l.innerHTML = gruposHtml() + S.lista.map(e => {
     const [cls, txt] = textoEstado(e);
@@ -771,8 +774,15 @@ setInterval(comprobar, 4000);
 // al volver (p. ej. de dar el permiso de alarmas) se repinta la lista y, si está abierto el formulario, el aviso del permiso
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargarLista(); pinta(); comprobar(); ponerPermiso(); actualizarProx(); } });
 
-$("banadir").onclick = () => formulario(null);
-$("bgrupo").onclick = () => formularioGrupo(null);
+// «＋ Añadir»: con menos de 2 ordenadores no hay grupo posible y abre directamente el formulario
+$("banadir").onclick = () => {
+  if (S.lista.length < 2) return formulario(null);
+  abrir('<h2>' + esc(tr("que_anadir")) + '</h2><div class="vertical"><button class="primario" id="dord">' + esc(tr("anadir")) + '</button>' +
+    '<button id="dgru">' + esc(tr("grupo_nuevo")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+  $("dord").onclick = () => { cerrar(); formulario(null); };
+  $("dgru").onclick = () => { cerrar(); formularioGrupo(null); };
+  $("dno").onclick = cerrar;
+};
 traducirPagina(); cargarLista();
 // al abrir, el estado guardado puede ser viejo: se pone «Comprobando…» hasta la primera respuesta
 S.lista.forEach(e => { e.estado = ""; });
