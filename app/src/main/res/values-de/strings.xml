@@ -17,4 +17,8 @@
     <!-- botón de los ajustes rápidos (0.4) -->
     <string name="qs_nombre">Computer einschalten</string>
     <string name="qs_ninguno">Kein Computer</string>
+    <!-- acceso directo y Moonlight (0.5) -->
+    <string name="atajo_no_existe">Dieser Computer ist nicht mehr in der App</string>
+    <string name="atajo_encendiendo">%1$s wird eingeschaltet…</string>
+    <string name="moonlight_no">Moonlight ist nicht installiert</string>
 </resources>

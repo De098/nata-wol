@@ -285,6 +285,7 @@ window.alNativo = function (m) {
       // si el puente falló, la señal solo salió por la red local: se avisa
       if (m.puente && m.puente !== "ok") { if (m.puente !== "llave_no" && m.puente !== "llave_cambiada") aviso(tr("p_fallo", e.nombre)); }
       else aviso(tr("enviado", e.nombre));
+      if (m.moonlightFalta) aviso(tr("moonlight_no"));
       pinta(); comprobar();
     } else aviso(tr("no_enviado"));
   } else if (m.tipo === "apagar") {
@@ -408,7 +409,7 @@ function datosForm() {
     difusion: F.e.difusion || "255.255.255.255", puertoWol: parseInt($("fpwol").value, 10) || 9,
     puertoSsh: pssh, puertoVer: pssh,   // se mira si está encendido por el mismo puerto del SSH
     orden: F.e.orden || "sudo -n systemctl poweroff", sistema: F.so,
-    masOrdenes: $("fmas").checked, rapido: $("fqs").checked, programa: programaForm(),
+    masOrdenes: $("fmas").checked, rapido: $("fqs").checked, moonlight: $("fml").checked, programa: programaForm(),
     hostFuera: $("fhostf").value, puente: juntarPuente($("fpus").value, $("fpip").value, $("fppu").value) };
 }
 
@@ -448,6 +449,8 @@ function formulario(e, abrirN) {
     bloqueSo("win", pasos("win_mac")) + bloqueSo("lin", pasos("lin_mac")) + '<p>' + md(tr("cable")) + '</p></details>' +
     '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true, ayuda: "f_pwol_ayuda" }) + '</details>' +
     interruptor("fqs", "sw_qs", !!e.rapido, "sw_qs_ayuda") +
+    interruptor("fml", "sw_ml", !!e.moonlight, "sw_ml_ayuda") +
+    (nuevo ? "" : '<div class="botones2"><button id="fatajo">' + esc(tr("atajo_btn")) + '</button></div>') +
     '<div class="botones2"><button id="fp1">' + esc(tr("probar_enc")) + '</button></div><div class="res" id="fr1" hidden></div>';
 
   const c2 = campo("fhost", "f_host2", e.host, { ph: "192.168.1.20", ayuda: "f_host_ayuda2" }) +
@@ -531,6 +534,8 @@ function formulario(e, abrirN) {
   $("fcom3").onclick = () => Enc.compartir(ordenPuente(k));
   $("fcopl").onclick = () => { Enc.copiar(k); aviso(tr("copiado")); };
   $("fnueva").onclick = () => llaveNueva(e);
+  // acceso directo: el sistema enseña su propia ventana para confirmar; solo se avisa si el lanzador no lo admite
+  if (!nuevo) $("fatajo").onclick = () => { if (!Enc.atajo(F.e.id)) aviso(tr("atajo_no")); };
 
   // probar (con lo escrito, sin guardar)
   $("fp1").onclick = () => {

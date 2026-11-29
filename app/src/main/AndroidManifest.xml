@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Android 11 o más: sin esto no se ve si Moonlight está instalada (0.5) -->
+    <queries>
+        <package android:name="com.limelight" />
+    </queries>
+
     <application
         android:label="@string/nombre"
         android:icon="@mipmap/ic_launcher"
@@ -28,6 +33,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- acceso directo de un ordenador (0.5): lo lanza el lanzador en nombre de la app; enciende y se cierra.
+             Tema transparente (no NoDisplay: se cerraría al acabar el hilo que manda la señal) -->
+        <activity
+            android:name=".Atajo"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Tema.Atajo" />
 
         <!-- widget «Ordenadores»: Encender manda la señal al momento; Apagar abre la app para confirmar -->
         <receiver

@@ -17,4 +17,8 @@
     <!-- botón de los ajustes rápidos (0.4) -->
     <string name="qs_nombre">Ligar o computador</string>
     <string name="qs_ninguno">Nenhum computador</string>
+    <!-- acceso directo y Moonlight (0.5) -->
+    <string name="atajo_no_existe">Esse computador já não está na app</string>
+    <string name="atajo_encendiendo">A ligar %1$s…</string>
+    <string name="moonlight_no">O Moonlight não está instalado</string>
 </resources>

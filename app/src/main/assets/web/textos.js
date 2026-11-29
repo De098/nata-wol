@@ -1032,6 +1032,56 @@ Object.assign(TEXTOS.pt, {
   prog_mal: "Reveja a hora e os dias de «Ligar a uma hora certa».", ch_prog: n => `⏰ ${n}`,
 });
 
+// ---------- 0.5: Moonlight al encender y acceso directo por ordenador ----------
+Object.assign(TEXTOS.es, {
+  sw_ml: "Abrir Moonlight al encender",
+  sw_ml_ayuda: "Hace falta tener Moonlight instalada. Se abre al pulsar Encender en la app o en el acceso directo (no en el widget ni en los ajustes rápidos).",
+  moonlight_no: "Moonlight no está instalada",
+  atajo_btn: "Añadir a la pantalla de inicio", atajo_no: "Tu lanzador no admite accesos directos fijos.",
+});
+
+Object.assign(TEXTOS.en, {
+  sw_ml: "Open Moonlight when turning on",
+  sw_ml_ayuda: "Moonlight must be installed. It opens when you tap Turn on in the app or in the shortcut (not in the widget or Quick Settings).",
+  moonlight_no: "Moonlight is not installed",
+  atajo_btn: "Add to home screen", atajo_no: "Your launcher doesn't support pinned shortcuts.",
+});
+
+Object.assign(TEXTOS.fr, {
+  sw_ml: "Ouvrir Moonlight à l’allumage",
+  sw_ml_ayuda: "Moonlight doit être installée. Elle s’ouvre quand vous appuyez sur Allumer dans l’appli ou dans le raccourci (pas dans le widget ni les réglages rapides).",
+  moonlight_no: "Moonlight n’est pas installée",
+  atajo_btn: "Ajouter à l’écran d’accueil", atajo_no: "Votre lanceur ne prend pas en charge les raccourcis épinglés.",
+});
+
+Object.assign(TEXTOS.ca, {
+  sw_ml: "Obre Moonlight en engegar",
+  sw_ml_ayuda: "Cal tenir Moonlight instal·lada. S’obre en prémer Engega a l’app o a l’accés directe (no al widget ni als ajustos ràpids).",
+  moonlight_no: "Moonlight no està instal·lada",
+  atajo_btn: "Afegeix a la pantalla d’inici", atajo_no: "El teu llançador no admet accessos directes fixos.",
+});
+
+Object.assign(TEXTOS.de, {
+  sw_ml: "Moonlight beim Einschalten öffnen",
+  sw_ml_ayuda: "Moonlight muss installiert sein. Sie öffnet sich, wenn du in der App oder in der Verknüpfung auf Einschalten tippst (nicht im Widget oder in den Schnelleinstellungen).",
+  moonlight_no: "Moonlight ist nicht installiert",
+  atajo_btn: "Zum Startbildschirm hinzufügen", atajo_no: "Dein Launcher unterstützt keine angehefteten Verknüpfungen.",
+});
+
+Object.assign(TEXTOS.it, {
+  sw_ml: "Apri Moonlight all’accensione",
+  sw_ml_ayuda: "Moonlight deve essere installata. Si apre quando tocchi Accendi nell’app o nella scorciatoia (non nel widget né nelle impostazioni rapide).",
+  moonlight_no: "Moonlight non è installata",
+  atajo_btn: "Aggiungi alla schermata Home", atajo_no: "Il tuo launcher non supporta le scorciatoie fissate.",
+});
+
+Object.assign(TEXTOS.pt, {
+  sw_ml: "Abrir o Moonlight ao ligar",
+  sw_ml_ayuda: "É preciso ter o Moonlight instalado. Abre quando toca em Ligar na app ou no atalho (não no widget nem nas definições rápidas).",
+  moonlight_no: "O Moonlight não está instalado",
+  atajo_btn: "Adicionar ao ecrã inicial", atajo_no: "O seu lançador não suporta atalhos fixos.",
+});
+
 const IDIOMA = (() => {
   const SIMILARES = ["es", "gl", "eu"];   // gallego y euskera: castellano
   const lista = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);

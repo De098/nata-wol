@@ -17,4 +17,8 @@
     <!-- botón de los ajustes rápidos (0.4) -->
     <string name="qs_nombre">Encender ordenador</string>
     <string name="qs_ninguno">Ningún ordenador</string>
+    <!-- acceso directo y Moonlight (0.5) -->
+    <string name="atajo_no_existe">Ese ordenador ya no está en la app</string>
+    <string name="atajo_encendiendo">Encendiendo %1$s…</string>
+    <string name="moonlight_no">Moonlight no está instalada</string>
 </resources>

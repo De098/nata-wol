@@ -32,11 +32,12 @@ data class Equipo(
     // orden lo apaga: por eso solo se ofrecen si está marcado (los guardados antes de la 0.4 quedan sin marcar)
     val masOrdenes: Boolean = false,
     val programa: String = "",     // encendido programado en JSON (ver Programa.kt); vacío = no
+    val moonlight: Boolean = false, // 0.5: abrir Moonlight al encender desde la app o desde el acceso directo
 ) {
     fun json(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("mac", mac).put("host", host)
         .put("difusion", difusion).put("puertoWol", puertoWol).put("puertoVer", puertoVer)
         .put("usuario", usuario).put("puertoSsh", puertoSsh).put("orden", orden)
-        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema).put("masOrdenes", masOrdenes)
+        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema).put("masOrdenes", masOrdenes).put("moonlight", moonlight)
         .put("programa", try { if (programa.isBlank()) JSONObject.NULL else JSONObject(programa) } catch (_: Exception) { JSONObject.NULL })
 
     /** Direcciones donde buscarlo: primero la de casa y luego la de fuera. */
@@ -63,6 +64,7 @@ data class Equipo(
             sistema = if (o.optString("sistema") == "win") "win" else "lin",
             masOrdenes = o.optBoolean("masOrdenes", false),
             programa = o.optJSONObject("programa")?.toString() ?: "",
+            moonlight = o.optBoolean("moonlight", false),
         )
     }
 }

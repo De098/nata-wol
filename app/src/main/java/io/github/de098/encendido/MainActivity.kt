@@ -79,6 +79,7 @@ class MainActivity : Activity() {
             if (o.optBoolean("rapido")) Equipos.ponerRapido(this@MainActivity, e.id)
             else if (Equipos.rapido(this@MainActivity) == e.id) Equipos.ponerRapido(this@MainActivity, "")
             Programador.programar(this@MainActivity, e)
+            Atajos.actualizar(this@MainActivity, e)
             Widgets.actualizarTodos(this@MainActivity)
             return ""
         }
@@ -87,6 +88,7 @@ class MainActivity : Activity() {
         fun borrar(id: String) {
             Programador.quitar(this@MainActivity, id)
             Equipos.borrar(this@MainActivity, id)
+            Atajos.quitar(this@MainActivity, id)
             Widgets.actualizarTodos(this@MainActivity)
         }
 
@@ -109,8 +111,20 @@ class MainActivity : Activity() {
             thread {
                 val e = Equipos.buscar(this@MainActivity, id)
                 val r = if (e == null) Equipos.Encendido(false, "") else Equipos.encender(this@MainActivity, e)
-                js(JSONObject().put("tipo", "encender").put("id", id).put("ok", r.ok).put("puente", r.puente))
+                // 0.5: si el ordenador lo pide y la señal salió, se abre Moonlight (si no está instalada, la página avisa)
+                var falta = false
+                if (e != null && r.ok && e.moonlight) {
+                    if (Moonlight.instalado(this@MainActivity)) runOnUiThread { Moonlight.abrir(this@MainActivity) } else falta = true
+                }
+                js(JSONObject().put("tipo", "encender").put("id", id).put("ok", r.ok).put("puente", r.puente).put("moonlightFalta", falta))
             }
+        }
+
+        /** Pide al lanzador un acceso directo en la pantalla de inicio para encender este ordenador. false = no lo admite. */
+        @JavascriptInterface
+        fun atajo(id: String): Boolean {
+            val e = Equipos.buscar(this@MainActivity, id) ?: return false
+            return Atajos.fijar(this@MainActivity, e)
         }
 
         /** que = "apagar", "reiniciar" o "suspender". Contesta con {tipo: "apagar", que}. */
