@@ -694,10 +694,11 @@ function ordenLlave(k) {
     '  estado)',
     '    read u _ < /proc/uptime; echo "uptime=$u"',
     '    echo "cpu1=$(head -n 1 /proc/stat)"; sleep 1; echo "cpu2=$(head -n 1 /proc/stat)"',
-    '    for d in /sys/class/hwmon/hwmon*; do',
-    '      case "$(cat "$d/name" 2>/dev/null)" in k10temp|coretemp|zenpower|cpu_thermal|acpitz)',
-    '        t=$(cat "$d/temp1_input" 2>/dev/null); if [ -n "$t" ]; then echo "temp=$t"; break; fi ;;',
-    '      esac',
+    // temperatura: primero los sensores del procesador; acpitz (placa, a veces falso: 16,8 °C en la torre) solo si no hay otro
+    '    for n in k10temp zenpower coretemp cpu_thermal acpitz; do',
+    '      for d in /sys/class/hwmon/hwmon*; do',
+    '        [ "$(cat "$d/name" 2>/dev/null)" = "$n" ] && t=$(cat "$d/temp1_input" 2>/dev/null) && [ -n "$t" ] && echo "temp=$t" && break 2',
+    '      done',
     '    done',
     '    exit 0 ;;',
     '  *) exec sudo -n systemctl poweroff ;;', 'esac'];
