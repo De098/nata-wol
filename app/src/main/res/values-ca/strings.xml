@@ -14,4 +14,7 @@
     <string name="est_desconocido">Desconegut</string>
     <string name="w_enviado">Senyal d’engegada enviat a %1$s</string>
     <string name="w_no_enviado">No s’ha pogut enviar el senyal d’engegada. Comprova l’adreça MAC.</string>
+    <!-- botón de los ajustes rápidos (0.4) -->
+    <string name="qs_nombre">Engegar l’ordinador</string>
+    <string name="qs_ninguno">Cap ordinador</string>
 </resources>

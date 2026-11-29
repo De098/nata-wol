@@ -14,4 +14,7 @@
     <string name="est_desconocido">Desconhecido</string>
     <string name="w_enviado">Sinal de arranque enviado para %1$s</string>
     <string name="w_no_enviado">Não foi possível enviar o sinal de arranque. Verifique o endereço MAC.</string>
+    <!-- botón de los ajustes rápidos (0.4) -->
+    <string name="qs_nombre">Ligar o computador</string>
+    <string name="qs_ninguno">Nenhum computador</string>
 </resources>

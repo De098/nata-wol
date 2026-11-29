@@ -14,4 +14,7 @@
     <string name="est_desconocido">Unbekannt</string>
     <string name="w_enviado">Wecksignal an %1$s gesendet</string>
     <string name="w_no_enviado">Das Wecksignal konnte nicht gesendet werden. Prüfe die MAC-Adresse.</string>
+    <!-- botón de los ajustes rápidos (0.4) -->
+    <string name="qs_nombre">Computer einschalten</string>
+    <string name="qs_ninguno">Kein Computer</string>
 </resources>

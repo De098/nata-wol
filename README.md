@@ -6,31 +6,33 @@ App libre para Android que **enciende** ordenadores por la red (Wake-on-LAN) y l
 
 - **Encender:** manda el paquete mágico de Wake-on-LAN tres veces a toda la red de casa (a la dirección de difusión de la wifi a la que está conectado el móvil, que la app calcula sola, y a 255.255.255.255), a los puertos 9 (o el elegido) y 7. Se apunta por la **MAC**: con el ordenador apagado no hay IP a la que mandarlo.
 - **Saber si está encendido:** intenta una conexión TCP corta al puerto SSH (22 por defecto) cada pocos segundos mientras la app está a la vista.
-- **Apagar:** se conecta por SSH con una llave ECDSA creada en el móvil. La llave del ordenador se apunta la primera vez y, si cambia, no se manda nada sin preguntar.
+- **Apagar, reiniciar o suspender:** se conecta por SSH con una llave ECDSA creada en el móvil. La llave del ordenador se apunta la primera vez y, si cambia, no se manda nada sin preguntar.
 - **Desde fuera de casa (Tailscale u otra VPN):** el estado y el apagado prueban también la IP de Tailscale del ordenador. Para encender, la app pide por SSH a un **puente** (un aparato siempre encendido en casa, por ejemplo un móvil viejo con Termux) que lance la señal en la red de casa.
+- **Encender a una hora:** cada ordenador puede encenderse solo a una hora fija: ciertos días de la semana, por turnos («2 días sí, 1 no») o ciertos días del mes (si el mes no tiene ese día, el último). Lo hace el móvil con una alarma de Android, así que a esa hora tiene que estar encendido y en la misma red que el ordenador (o con el puente).
+- **Botón en los ajustes rápidos:** un botón «Encender» en la persiana de arriba de Android para el ordenador que elijas.
 - **Probar:** cada parte del formulario tiene un botón «Probar» que comprueba la conexión y la llave **sin apagar nada**.
 
 ## Preparar el ordenador
 
-El formulario de cada ordenador está en tres tarjetas: **1 Encender** (nombre y MAC), **2 Ver y apagar** (IP, usuario) y **3 Desde fuera** (IP de Tailscale y puente). Las instrucciones y las órdenes salen en pestañas **Windows / Linux**.
+El formulario de cada ordenador está en cuatro tarjetas: **1 Encender** (nombre y MAC), **2 Ver y apagar** (IP, usuario), **3 Desde fuera** (IP de Tailscale y puente) y **4 Encender a una hora**. Las instrucciones y las órdenes salen en pestañas **Windows / Linux**.
 
 Para encender, en el ordenador hay que activar Wake on LAN en la BIOS y, en Windows, además «Reactivar el equipo» y «Wake on Magic Packet» en la tarjeta de red y quitar el «Inicio rápido». Tiene que ir por cable.
 
 Para apagar, «Preparar este ordenador» da una orden para pegar una vez:
 
-- **Windows 10/11** (Terminal como administrador): instala y arranca el servidor OpenSSH de Windows, abre el puerto 22 en el cortafuegos si hace falta y añade la llave del móvil a `administrators_authorized_keys` con `restrict,command="shutdown /s /t 0"`.
-- **Linux:** añade la llave a `~/.ssh/authorized_keys` con `restrict,command="sudo -n systemctl poweroff"` y crea `/etc/sudoers.d/encendido` para apagar sin contraseña. Necesita el servidor SSH en marcha (`sudo systemctl enable --now sshd`).
+- **Windows 10/11** (Terminal como administrador): instala y arranca el servidor OpenSSH de Windows, abre el puerto 22 en el cortafuegos si hace falta, guarda `C:\ProgramData\ssh\nata-wol.cmd` y añade la llave del móvil a `administrators_authorized_keys` con `restrict,command="C:\ProgramData\ssh\nata-wol.cmd"`.
+- **Linux:** guarda `~/.ssh/nata-wol.sh`, añade la llave a `~/.ssh/authorized_keys` con `restrict,command="sh .ssh/nata-wol.sh"` y crea `/etc/sudoers.d/encendido` para apagar, reiniciar y suspender sin contraseña. Necesita el servidor SSH en marcha (`sudo systemctl enable --now sshd`).
 
-En los dos casos, esa llave **solo** puede apagar el ordenador.
+En los dos casos, esa llave **solo** puede apagar, reiniciar o suspender el ordenador: el guion reinicia si el móvil manda `reiniciar`, suspende con `suspender` y apaga con cualquier otra cosa. Los ordenadores preparados con la orden de antes (hasta la 0.3) solo se pueden apagar: para reiniciar y suspender hay que pegar la orden nueva y activar «Reiniciar y suspender» en la tarjeta 2.
 
 El puente se prepara igual, con su orden: instala `~/despertar.py` y deja que la llave del móvil solo pueda lanzar la señal de encendido.
 
 ## Cómo está hecha
 
 - Interfaz: una página web empaquetada (`app/src/main/assets/web`) en un WebView, sin acceso a internet.
-- Kotlin: red (Wake-on-LAN, comprobación, SSH) y widget.
+- Kotlin: red (Wake-on-LAN, comprobación, SSH), widget, botón de los ajustes rápidos y alarmas del encendido programado.
 - Única dependencia: [JSch](https://github.com/mwiede/jsch) (licencia BSD), cliente SSH en Java.
-- Permiso: solo `INTERNET` (para hablar con tus ordenadores).
+- Permisos: `INTERNET` (para hablar con tus ordenadores), `SCHEDULE_EXACT_ALARM` (encender a la hora en punto; si no se da, puede retrasarse unos minutos) y `RECEIVE_BOOT_COMPLETED` (volver a poner las alarmas al encender el móvil).
 
 ## Compilar
 

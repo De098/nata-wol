@@ -14,4 +14,7 @@
     <string name="est_desconocido">Sin comprobar</string>
     <string name="w_enviado">Señal de encendido enviada a %1$s</string>
     <string name="w_no_enviado">No se ha podido mandar la señal. Revisa la dirección MAC.</string>
+    <!-- botón de los ajustes rápidos (0.4) -->
+    <string name="qs_nombre">Encender ordenador</string>
+    <string name="qs_ninguno">Ningún ordenador</string>
 </resources>

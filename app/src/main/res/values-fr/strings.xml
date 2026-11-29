@@ -14,4 +14,7 @@
     <string name="est_desconocido">Inconnu</string>
     <string name="w_enviado">Signal de réveil envoyé à %1$s</string>
     <string name="w_no_enviado">Impossible d\'envoyer le signal de réveil. Vérifiez l\'adresse MAC.</string>
+    <!-- botón de los ajustes rápidos (0.4) -->
+    <string name="qs_nombre">Allumer l’ordinateur</string>
+    <string name="qs_ninguno">Aucun ordinateur</string>
 </resources>

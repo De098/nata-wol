@@ -118,6 +118,26 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .chips { display: flex; flex-wrap: wrap; margin-top: 8px; }
 .chip { font-size: .78rem; font-weight: 800; border-radius: 20px; padding: 2px 10px; background: var(--linea); color: var(--suave); margin: 0 6px 4px 0; }
 .chip.on { background: #e3f4ea; color: var(--verde); }
+/* interruptor (como en Nata PDF): sí/no siempre con interruptor, nunca con casilla */
+.dlg label.sw { display: flex; align-items: center; margin: 14px 0 2px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.sw .swt { flex: 1; min-width: 0; margin-right: 12px; }
+.dlg .sw input { -webkit-appearance: none; appearance: none; position: relative; width: 46px; height: 26px; min-height: 0; padding: 0; margin: 0;
+  flex: none; border: 0; border-radius: 13px; background: var(--linea); background: color-mix(in srgb, var(--suave) 45%, var(--tarjeta));
+  cursor: pointer; transition: background .18s; }
+.dlg .sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s; }
+.dlg .sw input:checked { background: var(--acento); }
+.dlg .sw input:checked::after { transform: translateX(20px); }
+.dlg .sw input:focus { outline: none; }
+.dlg .sw input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* encendido programado: días de la semana */
+.dias { display: flex; margin: 8px 0 4px; }
+.dias span { flex: 1; text-align: center; font-weight: 800; padding: 9px 0; border-radius: 10px; border: 2px solid var(--linea);
+  background: var(--tarjeta); color: var(--suave); cursor: pointer; -webkit-user-select: none; user-select: none; }
+.dias span + span { margin-left: 5px; }
+.dias span.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+.chip.prog { background: var(--sel); color: var(--acento); }
+.dlg .vertical button { width: 100%; margin: 0 0 8px; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -161,6 +181,8 @@ function textoEstado(e) {
   const t = S.trans[e.id];
   if (t && t.que === "enc") return ["espera", tr("est_encendiendo")];
   if (t && t.que === "apa") return ["espera", tr("est_apagando")];
+  if (t && t.que === "rei") return ["espera", tr("est_reiniciando")];
+  if (t && t.que === "sus") return ["espera", tr("est_suspendiendo")];
   if (!e.host && !e.hostFuera) return ["", tr("est_sin_ip")];
   if (e.estado === "ENCENDIDO") return ["on", tr("est_encendido")];
   if (e.estado === "APAGADO") return ["off", tr("est_apagado")];
@@ -176,14 +198,19 @@ function pinta() {
   if (!S.lista.length) { l.innerHTML = '<div class="msg">' + esc(tr("vacio")) + '</div>'; return; }
   l.innerHTML = S.lista.map(e => {
     const [cls, txt] = textoEstado(e);
+    const t = S.trans[e.id];
+    const bloqEnc = !!t && t.que !== "enc", bloqApa = !!t || !!S.ocupado[e.id];
     const dir = [e.host].filter(Boolean).join("");
     return '<div class="equipo" data-id="' + esc(e.id) + '"><div class="arriba"><span class="punto ' + cls + '"></span>' +
       '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + (cls === "on" ? "on" : "") + '">' +
       esc(txt) + '</b>' + (dir ? " · " + esc(dir) : "") + '</div>' +
-      '<div class="chips">' + chip(true, "ch_enc") + chip(!!e.usuario && !!(e.host || e.hostFuera), "ch_apa") + chip(!!e.puente, "ch_fuera") + '</div></div>' +
+      '<div class="chips">' + chip(true, "ch_enc") + chip(!!e.usuario && !!(e.host || e.hostFuera), "ch_apa") + chip(!!e.puente, "ch_fuera") +
+      (e.siguiente ? '<span class="chip prog">' + esc(tr("ch_prog", fechaCorta(e.siguiente))) + '</span>' : "") + '</div></div>' +
       '<button class="icono" data-acc="editar" aria-label="' + esc(tr("editar")) + '" title="' + esc(tr("editar")) + '">' + LAPIZ + '</button></div>' +
-      '<div class="botones"><button class="primario" data-acc="encender">' + esc(tr("encender")) + '</button>' +
-      (e.usuario ? '<button class="peligro" data-acc="apagar"' + (S.ocupado[e.id] ? " disabled" : "") + '>' + esc(tr("apagar")) + '</button>' : "") +
+      // mientras se enciende, se apaga, se reinicia o se suspende no se puede pulsar lo contrario (ni volver a apagar)
+      '<div class="botones"><button class="primario" data-acc="encender"' + (bloqEnc ? " disabled" : "") + '>' + esc(tr("encender")) + '</button>' +
+      (e.usuario ? '<button class="peligro" data-acc="apagar"' + (bloqApa ? " disabled" : "") + '>' +
+        esc(tr(e.masOrdenes ? "apagar_mas" : "apagar")) + '</button>' : "") +
       '</div></div>';
   }).join("");
   l.querySelectorAll("button[data-acc]").forEach(b => {
@@ -203,16 +230,31 @@ function encender(e) {
 }
 
 function confirmarApagar(e) {
+  // p. ej. desde el widget mientras pone «Encendiendo…»: se recuerda en qué está y no se hace nada
+  if (S.trans[e.id] || S.ocupado[e.id]) { aviso(e.nombre + ": " + textoEstado(e)[1]); return; }
+  if (e.masOrdenes) {
+    // orden nueva (0.4): apagar, reiniciar o suspender
+    abrir('<h2>' + esc(tr("que_hago", e.nombre)) + '</h2><p>' + esc(tr("que_hago_txt")) + '</p><div class="vertical">' +
+      '<button class="peligro" id="dapa">' + esc(tr("apagar")) + '</button><button id="drei">' + esc(tr("reiniciar")) + '</button>' +
+      '<button id="dsus">' + esc(tr("suspender")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+    $("dapa").onclick = () => { cerrar(); apagar(e, "apagar"); };
+    $("drei").onclick = () => { cerrar(); apagar(e, "reiniciar"); };
+    $("dsus").onclick = () => { cerrar(); apagar(e, "suspender"); };
+    $("dno").onclick = cerrar;
+    return;
+  }
   abrir('<h2>' + esc(tr("apagar_q", e.nombre)) + '</h2><p>' + esc(tr("apagar_q_txt")) + '</p>' +
     '<div class="acciones"><button class="peligro" id="dsi">' + esc(tr("apagar")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
   $("dsi").onclick = () => { cerrar(); apagar(e); };
   $("dno").onclick = cerrar;
 }
 
-function apagar(e) {
+function apagar(e, que) {
+  que = que || "apagar";
   S.ocupado[e.id] = true; pinta();
-  Enc.apagar(e.id);
+  Enc.orden(e.id, que);
 }
+const TRANS = { apagar: "apa", reiniciar: "rei", suspender: "sus" };
 
 window.alNativo = function (m) {
   if (m.tipo === "estados") {
@@ -220,7 +262,10 @@ window.alNativo = function (m) {
     S.lista.forEach(e => {
       if (m.estados[e.id]) e.estado = m.estados[e.id];
       const t = S.trans[e.id];
-      if (t && ((t.que === "enc" && e.estado === "ENCENDIDO") || (t.que === "apa" && e.estado === "APAGADO") || ahora > t.hasta)) delete S.trans[e.id];
+      // al reiniciar tiene que verse primero apagado y luego encendido otra vez
+      if (t && t.que === "rei" && e.estado === "APAGADO") t.bajo = true;
+      if (t && ((t.que === "enc" && e.estado === "ENCENDIDO") || ((t.que === "apa" || t.que === "sus") && e.estado === "APAGADO") ||
+        (t.que === "rei" && t.bajo && e.estado === "ENCENDIDO") || ahora > t.hasta)) delete S.trans[e.id];
     });
     pinta();
   } else if (m.tipo === "encender") {
@@ -245,11 +290,15 @@ window.alNativo = function (m) {
   } else if (m.tipo === "apagar") {
     const e = S.lista.find(x => x.id === m.id); delete S.ocupado[m.id];
     if (!e) return;
-    if (m.res === "ok") { S.trans[e.id] = { que: "apa", hasta: Date.now() + ESPERA_MS }; aviso(tr("r_ok", e.nombre)); }
+    const que = m.que || "apagar";
+    if (m.res === "ok") {
+      S.trans[e.id] = { que: TRANS[que] || "apa", hasta: Date.now() + ESPERA_MS };
+      aviso(tr(que === "reiniciar" ? "r_ok_rei" : que === "suspender" ? "r_ok_sus" : "r_ok", e.nombre));
+    } else if (m.res === "no_preparado") aviso(tr("r_no_preparado", e.nombre));
     else if (m.res === "llave_cambiada") {
       abrir('<p>' + esc(tr("r_llave_cambiada", e.nombre)) + '</p><pre class="codigo">' + esc(m.detalle) + '</pre>' +
         '<div class="acciones"><button class="peligro" id="dsi">' + esc(tr("aceptar_nueva")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
-      $("dsi").onclick = () => { Enc.olvidarLlavePc(e.id); cerrar(); apagar(e); };
+      $("dsi").onclick = () => { Enc.olvidarLlavePc(e.id); cerrar(); apagar(e, que); };
       $("dno").onclick = cerrar;
     } else if (m.res === "llave_no" || m.res === "sin_permiso") {
       abrir('<p>' + esc(tr("r_" + m.res, e.nombre)) + '</p><div class="acciones"><button class="primario" id="dsi">' + esc(tr("como_preparar")) +
@@ -301,13 +350,49 @@ function juntarPuente(u, h, p) {
 // F: lo que se está editando (id fijo desde el principio, para que «Probar» apunte la llave en su sitio)
 let F = null;
 
+function interruptor(id, et, on, ayuda) {
+  return '<label class="sw" for="' + id + '"><span class="swt">' + esc(tr(et)) + '</span><input type="checkbox" role="switch" id="' + id + '"' +
+    (on ? " checked" : "") + '></label>' + (ayuda ? '<div class="ayuda">' + md(tr(ayuda)) + '</div>' : "");
+}
+
+const dos = n => String(n).padStart(2, "0");
+function hoy() { const d = new Date(); return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()); }
+function fechaCorta(ms) {
+  const d = new Date(Number(ms));
+  return d.toLocaleDateString(IDIOMA, { weekday: "short", day: "numeric", month: "short" }) + ", " + dos(d.getHours()) + ":" + dos(d.getMinutes());
+}
+
+// encendido programado (tarjeta 4)
+function programaForm() {
+  if (!$("fprog")) return null;
+  const n = parseInt($("fno").value, 10);
+  return { activo: $("fprog").checked, hora: $("fphora").value || "09:00", modo: F.modo, dias: F.dias.slice().sort(),
+    si: Math.max(1, parseInt($("fsi").value, 10) || 1), no: isNaN(n) || n < 0 ? 1 : n, inicio: $("finicio").value || hoy(),
+    diasMes: String($("fdmes").value).split(/[^0-9]+/).filter(Boolean).map(Number).filter(x => x >= 1 && x <= 31) };
+}
+function ponerModo(m) {
+  F.modo = m;
+  document.querySelectorAll("#fmodo span").forEach(x => x.classList.toggle("on", x.dataset.modo === m));
+  document.querySelectorAll(".dlg .modo").forEach(x => { x.hidden = !x.classList.contains("modo-" + m); });
+  actualizarProx();
+}
+function actualizarProx() {
+  const p = programaForm(), b = $("fprox"); if (!p || !b) return;
+  $("fprogc").hidden = !p.activo;
+  if (!p.activo) return;
+  const ms = Number(Enc.siguiente(JSON.stringify(p)));
+  if (ms > 0) { b.className = "res esp"; b.textContent = tr("prox", fechaCorta(ms)); }
+  else { b.className = "res mal"; b.textContent = tr("prox_no"); }
+}
+function ponerPermiso() { const f = $("fperm"); if (f) f.hidden = !!Enc.alarmasExactas(); }
+
 function pestanas() {
   return '<div class="pest"><span data-so="win">Windows</span><span data-so="lin">Linux</span></div>';
 }
 function bloqueSo(so, html) { return '<div class="so so-' + so + '">' + html + '</div>'; }
 function ponerSo(so) {
   F.so = so;
-  document.querySelectorAll(".dlg .pest span").forEach(x => x.classList.toggle("on", x.dataset.so === so));
+  document.querySelectorAll(".dlg .pest span[data-so]").forEach(x => x.classList.toggle("on", x.dataset.so === so));
   document.querySelectorAll(".dlg .so").forEach(x => { x.hidden = !x.classList.contains("so-" + so); });
 }
 
@@ -323,6 +408,7 @@ function datosForm() {
     difusion: F.e.difusion || "255.255.255.255", puertoWol: parseInt($("fpwol").value, 10) || 9,
     puertoSsh: pssh, puertoVer: pssh,   // se mira si está encendido por el mismo puerto del SSH
     orden: F.e.orden || "sudo -n systemctl poweroff", sistema: F.so,
+    masOrdenes: $("fmas").checked, rapido: $("fqs").checked, programa: programaForm(),
     hostFuera: $("fhostf").value, puente: juntarPuente($("fpus").value, $("fpip").value, $("fppu").value) };
 }
 
@@ -336,6 +422,7 @@ function repintarTarjetas() {
   else poner(2, F.prob.pc, F.prob.pc ? "t_lista" : "t_falta_probar");
   if (!o.puente) poner(3, false, o.hostFuera.trim() ? "t_falta_puente" : "t_sin_poner");
   else poner(3, F.prob.puente, F.prob.puente ? "t_lista" : "t_falta_probar");
+  poner(4, o.programa.activo, o.programa.activo ? "t_activo" : "t_sin_poner");
 }
 
 function resultado(n, clase, html) {
@@ -346,8 +433,12 @@ function resultado(n, clase, html) {
 /** abrir: número de la tarjeta que se abre (2 o 3 llegan con su «Preparar» desplegado). */
 function formulario(e, abrirN) {
   const nuevo = !e;
-  e = Object.assign({}, e || { id: nuevoId(), difusion: "255.255.255.255", puertoWol: 9, puertoSsh: 22, sistema: "win" });
-  F = { e: e, nuevo: nuevo, so: e.sistema === "lin" ? "lin" : "win", prob: { pc: !!e.probadoPc, puente: !!e.probadoPuente } };
+  // los nuevos ya ven la orden de la 0.4, que entiende reiniciar y suspender
+  e = Object.assign({}, e || { id: nuevoId(), difusion: "255.255.255.255", puertoWol: 9, puertoSsh: 22, sistema: "win", masOrdenes: true });
+  const pr = Object.assign({ activo: false, hora: "09:00", modo: "semana", dias: [1, 2, 3, 4, 5], si: 1, no: 1, inicio: hoy(), diasMes: [15, 30] },
+    e.programa || {});
+  F = { e: e, nuevo: nuevo, so: e.sistema === "lin" ? "lin" : "win", prob: { pc: !!e.probadoPc, puente: !!e.probadoPuente },
+    modo: ["semana", "ciclo", "mes"].includes(pr.modo) ? pr.modo : "semana", dias: (pr.dias || []).slice() };
   if (!abrirN) abrirN = nuevo ? 1 : 0;
   const pu = partirPuente(e.puente), k = Enc.llave();
 
@@ -356,11 +447,13 @@ function formulario(e, abrirN) {
     '<details' + (nuevo ? " open" : "") + '><summary>' + esc(tr("mac_donde")) + '</summary>' + pestanas() +
     bloqueSo("win", pasos("win_mac")) + bloqueSo("lin", pasos("lin_mac")) + '<p>' + md(tr("cable")) + '</p></details>' +
     '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true, ayuda: "f_pwol_ayuda" }) + '</details>' +
+    interruptor("fqs", "sw_qs", !!e.rapido, "sw_qs_ayuda") +
     '<div class="botones2"><button id="fp1">' + esc(tr("probar_enc")) + '</button></div><div class="res" id="fr1" hidden></div>';
 
   const c2 = campo("fhost", "f_host2", e.host, { ph: "192.168.1.20", ayuda: "f_host_ayuda2" }) +
     campo("fusuario", "f_usuario", e.usuario, { ayuda: "f_usuario_ayuda2" }) +
     '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true, ayuda: "f_pssh_ayuda" }) + '</details>' +
+    interruptor("fmas", "sw_mas", !!e.masOrdenes, "sw_mas_ayuda") +
     '<div class="botones2"><button class="primario" id="fprep2">' + esc(tr("preparar_pc")) + '</button><button id="fp2">' + esc(tr("probar")) + '</button></div>' +
     '<div class="prep" id="fprep2c"' + (abrirN === 2 ? "" : " hidden") + '><b id="fprept"></b>' + pestanas() +
     bloqueSo("win", pasos("win_prep") + '<pre class="codigo">' + esc(ordenWindows(k)) + '</pre><p class="nota">' + md(tr("win_usuario")) + '</p>') +
@@ -381,14 +474,31 @@ function formulario(e, abrirN) {
     '<div class="acciones"><button class="primario" id="fcop3">' + esc(tr("copiar_orden")) + '</button><button id="fcom3">' + esc(tr("compartir")) + '</button></div>' +
     '<p class="nota">' + md(tr("solo_despertar")) + '</p></div><div class="res" id="fr3" hidden></div>';
 
+  const c4 = interruptor("fprog", "sw_prog", !!pr.activo) + '<div id="fprogc"' + (pr.activo ? "" : " hidden") + '>' +
+    '<label for="fphora">' + esc(tr("f_hora")) + '</label><input id="fphora" type="time" value="' + esc(pr.hora) + '">' +
+    '<div class="pest" id="fmodo"><span data-modo="semana">' + esc(tr("m_semana")) + '</span><span data-modo="ciclo">' + esc(tr("m_ciclo")) +
+    '</span><span data-modo="mes">' + esc(tr("m_mes")) + '</span></div>' +
+    '<div class="modo modo-semana"><div class="dias">' + tr("dias_cortos").map((d, i) =>
+      '<span data-dia="' + (i + 1) + '"' + (F.dias.includes(i + 1) ? ' class="on"' : "") + '>' + esc(d) + '</span>').join("") + '</div></div>' +
+    '<div class="modo modo-ciclo"><div class="fila2"><div>' + campo("fsi", "f_si", pr.si, { num: true }) + '</div><div>' +
+    campo("fno", "f_no", pr.no, { num: true }) + '</div></div>' +
+    '<label for="finicio">' + esc(tr("f_inicio")) + '</label><input id="finicio" type="date" value="' + esc(pr.inicio || hoy()) + '">' +
+    '<div class="ayuda">' + md(tr("ciclo_ayuda")) + '</div></div>' +
+    '<div class="modo modo-mes">' + campo("fdmes", "f_diasmes", (pr.diasMes || []).join(", "), { ph: "15, 30", ayuda: "diasmes_ayuda" }) + '</div>' +
+    '<div class="res esp" id="fprox"></div>' +
+    '<div class="prep"><p class="nota" style="margin:0">' + md(tr("prog_aviso")) + '</p>' +
+    '<div id="fperm" hidden><p class="nota" style="margin:8px 0 0">' + md(tr("perm_txt")) + '</p>' +
+    '<div class="acciones"><button id="fpermb">' + esc(tr("perm_dar")) + '</button></div></div></div></div>';
+
   abrir('<h2>' + esc(tr(nuevo ? "nuevo" : "cambiar")) + '</h2>' +
     tarjeta(1, "t1_tit", "t1_sub", c1, abrirN === 1) + tarjeta(2, "t2_tit", "t2_sub", c2, abrirN === 2) + tarjeta(3, "t3_tit", "t3_sub", c3, abrirN === 3) +
+    tarjeta(4, "t4_tit", "t4_sub", c4, abrirN === 4) +
     '<div class="error" id="ferror" hidden></div>' +
     '<div class="acciones"><button class="primario" id="fguardar">' + esc(tr("guardar")) + '</button><button id="fcancelar">' + esc(tr("cancelar")) + '</button>' +
     (nuevo ? "" : '<button class="peligro" id="fborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
 
   ponerSo(F.so);
-  document.querySelectorAll(".dlg .pest span").forEach(x => x.onclick = () => ponerSo(x.dataset.so));
+  document.querySelectorAll(".dlg .pest span[data-so]").forEach(x => x.onclick = () => ponerSo(x.dataset.so));
   document.querySelectorAll(".dlg .tjcab").forEach(c => c.onclick = () => c.parentNode.classList.toggle("abierta"));
   const nombreYa = () => $("fnombre").value.trim() || tr("este_pc");
   $("fprept").textContent = tr("prep_pc_tit", nombreYa());
@@ -396,8 +506,19 @@ function formulario(e, abrirN) {
     if (["fhost", "fusuario", "fpssh"].includes(i.id)) F.prob.pc = false;
     if (["fpip", "fppu", "fpus"].includes(i.id)) F.prob.puente = false;
     if (i.id === "fnombre") $("fprept").textContent = tr("prep_pc_tit", nombreYa());
-    repintarTarjetas();
+    repintarTarjetas(); actualizarProx();
   }));
+  // encendido programado
+  document.querySelectorAll("#fmodo span").forEach(x => x.onclick = () => ponerModo(x.dataset.modo));
+  document.querySelectorAll(".dias span").forEach(x => x.onclick = () => {
+    const d = Number(x.dataset.dia);
+    F.dias = F.dias.includes(d) ? F.dias.filter(y => y !== d) : F.dias.concat(d);
+    x.classList.toggle("on", F.dias.includes(d));
+    actualizarProx(); repintarTarjetas();
+  });
+  ["fprog", "fphora", "finicio"].forEach(id => $(id).addEventListener("change", () => { actualizarProx(); repintarTarjetas(); }));
+  $("fpermb").onclick = () => Enc.pedirAlarmas();
+  ponerModo(F.modo); ponerPermiso();
   $("fmac").onblur = () => { $("fmac").value = macBonita($("fmac").value); };
   repintarTarjetas();
 
@@ -428,7 +549,12 @@ function formulario(e, abrirN) {
   $("fcancelar").onclick = cerrar;
   $("fguardar").onclick = () => {
     const r = Enc.guardar(JSON.stringify(datosForm()));
-    if (r) { const f = $("ferror"); f.textContent = tr(r); f.hidden = false; if (r === "mac_mal" || r === "falta_nombre") $("tj1").classList.add("abierta"); return; }
+    if (r) {
+      const f = $("ferror"); f.textContent = tr(r); f.hidden = false;
+      if (r === "mac_mal" || r === "falta_nombre") $("tj1").classList.add("abierta");
+      if (r === "prog_mal") $("tj4").classList.add("abierta");
+      return;
+    }
     cerrar(); cargarLista(); pinta(); comprobar();
   };
   if (!nuevo) $("fborrar").onclick = () => {
@@ -474,17 +600,28 @@ function resultadoProbar(m) {
 
 // ---------- órdenes para preparar el ordenador y el puente ----------
 function ordenLlave(k) {
-  // Linux: deja que esta llave solo pueda apagar (restrict + command) y da permiso para apagar sin contraseña
-  return "mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'restrict,command=\"sudo -n systemctl poweroff\" " + k +
-    "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo \"$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff\" | sudo tee /etc/sudoers.d/encendido >/dev/null && sudo chmod 440 /etc/sudoers.d/encendido && echo OK";
+  // Linux (0.4): guarda ~/.ssh/nata-wol.sh, que reinicia con «reiniciar», suspende con «suspender» y apaga con
+  // cualquier otra cosa (como la orden de antes). La llave solo puede ejecutar ese guion (restrict + command) y se
+  // da permiso para las tres órdenes sin contraseña. Funciona igual pegada en bash, zsh o fish
+  const sh = ['case "$SSH_ORIGINAL_COMMAND" in', '  reiniciar) exec sudo -n systemctl reboot ;;', '  suspender) exec sudo -n systemctl suspend ;;',
+    '  *) exec sudo -n systemctl poweroff ;;', 'esac'];
+  return "mkdir -p ~/.ssh && chmod 700 ~/.ssh && printf '%s\\n' " + sh.map(x => "'" + x + "'").join(" ") + " > ~/.ssh/nata-wol.sh && " +
+    "echo 'restrict,command=\"sh .ssh/nata-wol.sh\" " + k + "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && " +
+    "echo \"$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend\" | sudo tee /etc/sudoers.d/encendido >/dev/null && sudo chmod 440 /etc/sudoers.d/encendido && echo OK";
 }
 
 function ordenWindows(k) {
   // Windows 10/11, en la Terminal (administrador): instala y arranca el SSH que trae Windows, abre su puerto en el
-  // cortafuegos si hace falta y pone la llave para cuentas de administrador, que solo puede apagar
+  // cortafuegos si hace falta, guarda nata-wol.cmd (reiniciar / suspender / cualquier otra cosa apaga) y pone la llave
+  // para cuentas de administrador, que solo puede ejecutar ese archivo
+  const cmd = ["@echo off",
+    'if "%SSH_ORIGINAL_COMMAND%"=="reiniciar" (shutdown /r /t 0 & exit /b)',
+    'if "%SSH_ORIGINAL_COMMAND%"=="suspender" (rundll32.exe powrprof.dll,SetSuspendState 0,1,0 & exit /b)',
+    "shutdown /s /t 0"];
   return "Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null; Set-Service sshd -StartupType Automatic; Start-Service sshd; " +
     "if (-not (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)) { New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName 'OpenSSH Server (sshd)' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null }; " +
-    "$f = \"$env:ProgramData\\ssh\\administrators_authorized_keys\"; Add-Content -Path $f -Value 'restrict,command=\"shutdown /s /t 0\" " + k + "'; " +
+    "Set-Content -Path \"$env:ProgramData\\ssh\\nata-wol.cmd\" -Encoding ASCII -Value @(" + cmd.map(x => "'" + x + "'").join(",") + "); " +
+    "$f = \"$env:ProgramData\\ssh\\administrators_authorized_keys\"; Add-Content -Path $f -Value 'restrict,command=\"C:\\ProgramData\\ssh\\nata-wol.cmd\" " + k + "'; " +
     "icacls $f /inheritance:r /grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F' | Out-Null; echo OK";
 }
 
@@ -532,7 +669,8 @@ $("aviso").onclick = () => $("aviso").classList.add("fuera");
 // cada 4 s con la app a la vista (es una conexión TCP corta por ordenador, en la red de casa)
 function comprobar() { if (!document.hidden && S.lista.length) Enc.comprobar(); }
 setInterval(comprobar, 4000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargarLista(); pinta(); comprobar(); } });
+// al volver (p. ej. de dar el permiso de alarmas) se repinta la lista y, si está abierto el formulario, el aviso del permiso
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargarLista(); pinta(); comprobar(); ponerPermiso(); actualizarProx(); } });
 
 $("banadir").onclick = () => formulario(null);
 traducirPagina(); cargarLista();

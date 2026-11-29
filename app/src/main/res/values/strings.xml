@@ -14,4 +14,7 @@
     <string name="est_desconocido">Unknown</string>
     <string name="w_enviado">Wake-up signal sent to %1$s</string>
     <string name="w_no_enviado">Couldn\'t send the wake-up signal. Check the MAC address.</string>
+    <!-- botón de los ajustes rápidos (0.4) -->
+    <string name="qs_nombre">Turn on computer</string>
+    <string name="qs_ninguno">No computer yet</string>
 </resources>

@@ -19,7 +19,7 @@ object Ssh {
     /** Resultado del apagado, con la clave que la página traduce. */
     enum class Resultado(val clave: String) {
         OK("ok"), NO_RESPONDE("no_responde"), LLAVE_NO("llave_no"), LLAVE_CAMBIADA("llave_cambiada"),
-        SIN_PERMISO("sin_permiso"), SIN_USUARIO("sin_usuario"), ERROR("error")
+        SIN_PERMISO("sin_permiso"), SIN_USUARIO("sin_usuario"), NO_PREPARADO("no_preparado"), ERROR("error")
     }
 
     private fun privada(c: Context) = File(c.filesDir, "llave")
@@ -52,13 +52,22 @@ object Ssh {
         asegurarLlave(c)
     }
 
-    /** Apaga: prueba la dirección de casa y, si no contesta, la de fuera (Tailscale). */
-    fun apagar(c: Context, e: Equipo): Pair<Resultado, String> {
+    /**
+     * Apaga, reinicia o suspende (que = "apagar", "reiniciar" o "suspender"): prueba la dirección de casa y, si no
+     * contesta, la de fuera (Tailscale). Con la orden nueva (masOrdenes) se manda la palabra y el ordenador elige;
+     * con la de antes solo se puede apagar, porque cualquier cosa que se mande lo apaga.
+     */
+    fun apagar(c: Context, e: Equipo, que: String = "apagar"): Pair<Resultado, String> {
         if (e.usuario.isBlank() || e.hosts().isEmpty()) return Resultado.SIN_USUARIO to ""
+        val orden = when {
+            e.masOrdenes && que in setOf("apagar", "reiniciar", "suspender") -> que
+            que != "apagar" -> return Resultado.NO_PREPARADO to ""
+            e.sistema == "win" -> Equipo.ORDEN_WINDOWS
+            else -> e.orden
+        }
         var r: Pair<Resultado, String> = Resultado.NO_RESPONDE to ""
         for (h in e.hosts()) {
-            // apagando, el corte de la conexión es normal: −1 también vale
-            val orden = if (e.sistema == "win") Equipo.ORDEN_WINDOWS else e.orden
+            // apagando (o reiniciando, o suspendiendo), el corte de la conexión es normal: −1 también vale
             r = ejecutar(c, e.usuario, h, e.puertoSsh, orden, "huella_${e.id}", 6000, true)
             if (r.first != Resultado.NO_RESPONDE) break
         }

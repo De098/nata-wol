@@ -50,7 +50,10 @@ class MainActivity : Activity() {
                 a.put(e.json().put("estado", Equipos.estadoGuardado(this@MainActivity, e.id).name)
                     // ya entró alguna vez (en «Probar» o al apagar / encender por el puente): esa parte está lista
                     .put("probadoPc", Equipos.huella(this@MainActivity, e.id) != null)
-                    .put("probadoPuente", Equipos.huellaClave(this@MainActivity, "huellap_${e.id}") != null))
+                    .put("probadoPuente", Equipos.huellaClave(this@MainActivity, "huellap_${e.id}") != null)
+                    .put("rapido", Equipos.rapido(this@MainActivity) == e.id)
+                    // próxima vez que se enciende solo (milisegundos), para la etiqueta de la lista
+                    .put("siguiente", Programador.siguiente(e.programa) ?: JSONObject.NULL))
             return a.toString()
         }
 
@@ -62,6 +65,8 @@ class MainActivity : Activity() {
             val e = Equipo.de(o)
             if (e.nombre.isBlank()) return "falta_nombre"
             if (Equipos.macBytes(e.mac) == null) return "mac_mal"
+            // encendido programado activado pero que no tocaría nunca (sin días, hora mal…)
+            if (Programa.de(e.programa)?.activo == true && Programador.siguiente(e.programa) == null) return "prog_mal"
             val vieja = Equipos.buscar(this@MainActivity, e.id)
             // si cambia a dónde se conecta, la llave apuntada del ordenador ya no sirve (salvo si se acaba de apuntar con «Probar»)
             if (vieja != null && (vieja.host != e.host || vieja.puertoSsh != e.puertoSsh) && "huella_${e.id}" !in probados)
@@ -70,12 +75,17 @@ class MainActivity : Activity() {
                 Equipos.guardarHuellaClave(this@MainActivity, "huellap_${e.id}", null)
             probados.remove("huella_${e.id}"); probados.remove("huellap_${e.id}")
             Equipos.guardar(this@MainActivity, e)
+            // botón de los ajustes rápidos: solo uno; si se desmarca el que estaba, se queda sin elegir
+            if (o.optBoolean("rapido")) Equipos.ponerRapido(this@MainActivity, e.id)
+            else if (Equipos.rapido(this@MainActivity) == e.id) Equipos.ponerRapido(this@MainActivity, "")
+            Programador.programar(this@MainActivity, e)
             Widgets.actualizarTodos(this@MainActivity)
             return ""
         }
 
         @JavascriptInterface
         fun borrar(id: String) {
+            Programador.quitar(this@MainActivity, id)
             Equipos.borrar(this@MainActivity, id)
             Widgets.actualizarTodos(this@MainActivity)
         }
@@ -103,14 +113,31 @@ class MainActivity : Activity() {
             }
         }
 
+        /** que = "apagar", "reiniciar" o "suspender". Contesta con {tipo: "apagar", que}. */
         @JavascriptInterface
-        fun apagar(id: String) {
+        fun orden(id: String, que: String) {
             thread {
                 val e = Equipos.buscar(this@MainActivity, id)
                 val (r, detalle) = if (e == null) Ssh.Resultado.ERROR to "" else
-                    try { Ssh.apagar(this@MainActivity, e) } catch (x: Exception) { Ssh.Resultado.ERROR to (x.message ?: "") }
-                js(JSONObject().put("tipo", "apagar").put("id", id).put("res", r.clave).put("detalle", detalle))
+                    try { Ssh.apagar(this@MainActivity, e, que) } catch (x: Exception) { Ssh.Resultado.ERROR to (x.message ?: "") }
+                js(JSONObject().put("tipo", "apagar").put("que", que).put("id", id).put("res", r.clave).put("detalle", detalle))
             }
+        }
+
+        /** Próxima vez de un programa aún sin guardar (milisegundos, o -1 = nunca), para enseñarla en el formulario. */
+        @JavascriptInterface
+        fun siguiente(programa: String): Long = Programador.siguiente(programa) ?: -1L
+
+        /** ¿Deja Android poner la alarma a la hora en punto? */
+        @JavascriptInterface
+        fun alarmasExactas(): Boolean = Programador.exactas(this@MainActivity)
+
+        /** Abre el ajuste de Android para dar el permiso de alarmas (Android 12 o más). */
+        @JavascriptInterface
+        fun pedirAlarmas() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 31) try {
+                startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:$packageName")))
+            } catch (_: Exception) {}
         }
 
         /**

@@ -4,6 +4,9 @@
     <!-- Red: el paquete mágico para encender, mirar si un ordenador responde y la conexión SSH para apagarlo.
          Solo se habla con los ordenadores que tú añades; nada sale a internet ni a ningún servidor -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- encendido programado (0.4): alarma a la hora exacta y volver a ponerla al encender el móvil -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:label="@string/nombre"
@@ -35,6 +38,32 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_equipos_info" />
+        </receiver>
+
+        <!-- botón «Encender» de los ajustes rápidos (la persiana de arriba) -->
+        <service
+            android:name=".Rapido"
+            android:label="@string/qs_nombre"
+            android:icon="@drawable/ic_rapido"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- encendido programado: la alarma de cada ordenador (solo la puede lanzar la propia app) -->
+        <receiver android:name=".Programado" android:exported="false" />
+
+        <!-- vuelve a poner las alarmas: al arrancar, al cambiar la hora, al actualizar la app o al dar el permiso -->
+        <receiver android:name=".Reprogramar" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

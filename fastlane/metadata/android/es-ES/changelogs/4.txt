@@ -1,0 +1,4 @@
+Reiniciar y suspender, además de apagar (con la orden nueva pegada en el ordenador).
+Encender a una hora: ciertos días de la semana, por turnos (p. ej. 2 días sí y 1 no) o ciertos días del mes.
+Botón «Encender» en los ajustes rápidos de Android.
+Mientras pone «Encendiendo…» ya no se puede pulsar Apagar (ni Encender mientras se apaga).

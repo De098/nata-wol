@@ -28,11 +28,16 @@ data class Equipo(
     val hostFuera: String = "",    // IP del ordenador por Tailscale (u otra VPN), si la de casa no contesta
     val puente: String = "",       // [usuario@]equipo[:puerto] siempre encendido en casa que lanza la señal por SSH
     val sistema: String = "lin",   // "win" o "lin": qué instrucciones enseña la app y qué orden de apagado manda
+    // 0.4: el ordenador tiene la orden nueva, que entiende «reiniciar» y «suspender». Con la de antes, CUALQUIER
+    // orden lo apaga: por eso solo se ofrecen si está marcado (los guardados antes de la 0.4 quedan sin marcar)
+    val masOrdenes: Boolean = false,
+    val programa: String = "",     // encendido programado en JSON (ver Programa.kt); vacío = no
 ) {
     fun json(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("mac", mac).put("host", host)
         .put("difusion", difusion).put("puertoWol", puertoWol).put("puertoVer", puertoVer)
         .put("usuario", usuario).put("puertoSsh", puertoSsh).put("orden", orden)
-        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema)
+        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema).put("masOrdenes", masOrdenes)
+        .put("programa", try { if (programa.isBlank()) JSONObject.NULL else JSONObject(programa) } catch (_: Exception) { JSONObject.NULL })
 
     /** Direcciones donde buscarlo: primero la de casa y luego la de fuera. */
     fun hosts(): List<String> = listOf(host, hostFuera).filter { it.isNotBlank() }.distinct()
@@ -56,6 +61,8 @@ data class Equipo(
             puente = o.optString("puente").trim(),
             // los guardados antes de la 0.2 no lo tienen: eran Linux (la app solo daba la orden de Linux)
             sistema = if (o.optString("sistema") == "win") "win" else "lin",
+            masOrdenes = o.optBoolean("masOrdenes", false),
+            programa = o.optJSONObject("programa")?.toString() ?: "",
         )
     }
 }
@@ -91,7 +98,19 @@ object Equipos {
 
     fun borrar(c: Context, id: String) {
         guardarLista(c, lista(c).filter { it.id != id })
+        if (rapido(c) == id) ponerRapido(c, "")
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("estado_$id").remove("huella_$id").remove("huellap_$id").apply()
+    }
+
+    /** Ordenador del botón de los ajustes rápidos ("" = ninguno elegido). */
+    fun rapido(c: Context): String = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("rapido", "") ?: ""
+    fun ponerRapido(c: Context, id: String) =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("rapido", id).apply()
+
+    /** El que enciende el botón rápido: el elegido o, si no hay ninguno elegido y solo hay uno, ese. */
+    fun delBotonRapido(c: Context): Equipo? {
+        val l = lista(c)
+        return l.firstOrNull { it.id == rapido(c) } ?: l.singleOrNull()
     }
 
     fun estadoGuardado(c: Context, id: String): Estado =

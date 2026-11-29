@@ -1,0 +1,4 @@
+Restart and sleep, as well as shut down (with the new command pasted on the computer).
+Turn on at a set time: certain days of the week, on a rota (e.g. 2 days on, 1 off) or certain days of the month.
+“Turn on” button in Android's Quick Settings.
+While it says “Starting up…” you can no longer tap Shut down (nor Turn on while it's shutting down).
