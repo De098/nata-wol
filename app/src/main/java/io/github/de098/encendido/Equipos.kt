@@ -33,11 +33,14 @@ data class Equipo(
     val masOrdenes: Boolean = false,
     val programa: String = "",     // encendido programado en JSON (ver Programa.kt); vacío = no
     val moonlight: Boolean = false, // 0.5: abrir Moonlight al encender desde la app o desde el acceso directo
+    // 0.5: el ordenador tiene la orden de esta versión, que entiende «estado». Con una orden anterior, CUALQUIER
+    // palabra lo apaga: por eso solo se pide el estado si está marcado (los guardados antes quedan sin marcar)
+    val conEstado: Boolean = false,
 ) {
     fun json(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("mac", mac).put("host", host)
         .put("difusion", difusion).put("puertoWol", puertoWol).put("puertoVer", puertoVer)
         .put("usuario", usuario).put("puertoSsh", puertoSsh).put("orden", orden)
-        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema).put("masOrdenes", masOrdenes).put("moonlight", moonlight)
+        .put("hostFuera", hostFuera).put("puente", puente).put("sistema", sistema).put("masOrdenes", masOrdenes).put("moonlight", moonlight).put("conEstado", conEstado)
         .put("programa", try { if (programa.isBlank()) JSONObject.NULL else JSONObject(programa) } catch (_: Exception) { JSONObject.NULL })
 
     /** Direcciones donde buscarlo: primero la de casa y luego la de fuera. */
@@ -65,6 +68,7 @@ data class Equipo(
             masOrdenes = o.optBoolean("masOrdenes", false),
             programa = o.optJSONObject("programa")?.toString() ?: "",
             moonlight = o.optBoolean("moonlight", false),
+            conEstado = o.optBoolean("conEstado", false),
         )
     }
 }

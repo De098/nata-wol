@@ -10,6 +10,9 @@ App libre para Android que **enciende** ordenadores por la red (Wake-on-LAN) y l
 - **Desde fuera de casa (Tailscale u otra VPN):** el estado y el apagado prueban también la IP de Tailscale del ordenador. Para encender, la app pide por SSH a un **puente** (un aparato siempre encendido en casa, por ejemplo un móvil viejo con Termux) que lance la señal en la red de casa.
 - **Encender a una hora:** cada ordenador puede encenderse solo a una hora fija: ciertos días de la semana, por turnos («2 días sí, 1 no») o ciertos días del mes (si el mes no tiene ese día, el último). Lo hace el móvil con una alarma de Android, así que a esa hora tiene que estar encendido y en la misma red que el ordenador (o con el puente).
 - **Botón en los ajustes rápidos:** un botón «Encender» en la persiana de arriba de Android para el ordenador que elijas.
+- **Moonlight y acceso directo:** cada ordenador puede abrir Moonlight al encenderlo (si está instalada) y tener un acceso directo en la pantalla de inicio que lo enciende con un toque.
+- **Grupos:** agrupa ordenadores para encenderlos todos a la vez o apagarlos todos (nunca reiniciar ni suspender en grupo; antes de apagar pide confirmación y enseña la lista).
+- **Estado por SSH:** en la tarjeta del ordenador encendido salen el tiempo encendido, la temperatura (solo Linux) y el uso de CPU, pidiéndolo como mucho una vez por minuto. Solo si el ordenador tiene la orden de la 0.5: con una orden anterior, pedir el estado lo apagaría; por eso va detrás de un interruptor.
 - **Probar:** cada parte del formulario tiene un botón «Probar» que comprueba la conexión y la llave **sin apagar nada**.
 
 ## Preparar el ordenador
@@ -24,6 +27,8 @@ Para apagar, «Preparar este ordenador» da una orden para pegar una vez:
 - **Linux:** guarda `~/.ssh/nata-wol.sh`, añade la llave a `~/.ssh/authorized_keys` con `restrict,command="sh .ssh/nata-wol.sh"` y crea `/etc/sudoers.d/encendido` para apagar, reiniciar y suspender sin contraseña. Necesita el servidor SSH en marcha (`sudo systemctl enable --now sshd`).
 
 En los dos casos, esa llave **solo** puede apagar, reiniciar o suspender el ordenador: el guion reinicia si el móvil manda `reiniciar`, suspende con `suspender` y apaga con cualquier otra cosa. Los ordenadores preparados con la orden de antes (hasta la 0.3) solo se pueden apagar: para reiniciar y suspender hay que pegar la orden nueva y activar «Reiniciar y suspender» en la tarjeta 2.
+
+Desde la 0.5 el guion también entiende `estado`, que solo lee (tiempo encendido, CPU y temperatura) y sale sin apagar. Los ordenadores preparados con una orden anterior hay que prepararlos de nuevo antes de activar «Ver tiempo encendido, temperatura y CPU».
 
 El puente se prepara igual, con su orden: instala `~/despertar.py` y deja que la llave del móvil solo pueda lanzar la señal de encendido.
 

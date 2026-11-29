@@ -1,0 +1,3 @@
+Abrir Moonlight al encender y acceso directo a un ordenador en la pantalla de inicio.
+Grupos de ordenadores: encender o apagar varios con un botón.
+Tiempo encendido, temperatura y CPU de cada ordenador (con la orden nueva pegada en él).

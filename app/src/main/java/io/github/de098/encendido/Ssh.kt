@@ -74,6 +74,43 @@ object Ssh {
         return r
     }
 
+    /** Lo que cuenta el ordenador de sí mismo (0.5): tiempo encendido (s), uso de CPU (%) y temperatura (°C). Lo que falte, null. */
+    data class Info(val uptime: Long?, val cpu: Int?, val temp: Int?)
+
+    /**
+     * Pide el estado del ordenador con la palabra «estado». SOLO si tiene la orden de esta versión (conEstado) y usuario:
+     * con una orden anterior, cualquier palabra lo APAGA. Si no, devuelve null sin conectar con nada.
+     */
+    fun estado(c: Context, e: Equipo): Info? {
+        if (!e.conEstado || e.usuario.isBlank() || e.hosts().isEmpty()) return null
+        for (h in e.hosts()) {
+            val salida = StringBuilder()
+            val (r, _) = ejecutar(c, e.usuario, h, e.puertoSsh, "estado", "huella_${e.id}", 5000, false, 5000, salida)
+            if (r == Resultado.OK) return parsearEstado(salida.toString())
+            if (r != Resultado.NO_RESPONDE) return null
+        }
+        return null
+    }
+
+    /** Líneas clave=valor: uptime, cpu1 y cpu2 (dos lecturas de /proc/stat), cpu (Windows) y temp (miligrados o grados). */
+    internal fun parsearEstado(t: String): Info {
+        val m = t.lines().mapNotNull { l -> l.trim().takeIf { "=" in it }?.let { it.substringBefore('=').trim() to it.substringAfter('=').trim() } }.toMap()
+        val up = m["uptime"]?.toDoubleOrNull()?.toLong()?.takeIf { it >= 0 }
+        // /proc/stat: «cpu user nice system idle iowait irq softirq steal …»; ocioso = idle + iowait, total = los 8 primeros
+        fun lectura(s: String?): Pair<Long, Long>? {
+            val n = s?.trim()?.split(Regex("\\s+"))?.drop(1)?.mapNotNull { it.toLongOrNull() } ?: return null
+            if (n.size < 5) return null
+            return n.take(8).sum() to (n[3] + n[4])
+        }
+        val a = lectura(m["cpu1"]); val b = lectura(m["cpu2"])
+        val cpu = if (a != null && b != null && b.first > a.first)
+            Math.round(100.0 * (1.0 - (b.second - a.second).toDouble() / (b.first - a.first))).toInt().coerceIn(0, 100)
+        else m["cpu"]?.toDoubleOrNull()?.let { Math.round(it).toInt().coerceIn(0, 100) }
+        val tv = m["temp"]?.toDoubleOrNull()
+        val temp = tv?.let { Math.round(if (it < 200) it else it / 1000.0).toInt() }?.takeIf { it in -20..150 }
+        return Info(up, cpu, temp)
+    }
+
     /**
      * «Probar» del formulario: entra en el ordenador con la llave del móvil y sale SIN mandar ninguna orden (con la
      * llave preparada, cualquier orden lo apagaría). Dice si contesta, si acepta la llave o si la suya ha cambiado.
@@ -119,9 +156,9 @@ object Ssh {
         return ejecutar(c, u, h, pt, "despertar $mac $dif", "huellap_${e.id}", 3000, false, 6000)   // corto: el widget tiene unos 10 s
     }
 
-    /** orden = null: solo entra (comprueba la llave) y sale. */
+    /** orden = null: solo entra (comprueba la llave) y sale. Con salida, además se recoge lo que escribe la orden. */
     private fun ejecutar(c: Context, usuario: String, host: String, puerto: Int, orden: String?, claveHuella: String,
-                         esperaMs: Long, corteVale: Boolean, conectarMs: Int = 8000): Pair<Resultado, String> {
+                         esperaMs: Long, corteVale: Boolean, conectarMs: Int = 8000, salida: StringBuilder? = null): Pair<Resultado, String> {
         asegurarLlave(c)
         val jsch = JSch()
         jsch.addIdentity(COMENTARIO, privada(c).readBytes(), publica(c).readBytes(), null)
@@ -150,10 +187,15 @@ object Ssh {
             ch.setCommand(orden)
             val err = ByteArrayOutputStream()
             ch.setErrStream(err, true)
-            ch.inputStream   // abre la salida (si no, algunos servidores esperan)
+            val ins = ch.inputStream   // abre la salida (si no, algunos servidores esperan)
             ch.connect(5000)
             val fin = System.currentTimeMillis() + esperaMs
-            while (!ch.isClosed && s.isConnected && System.currentTimeMillis() < fin) Thread.sleep(100)
+            val buf = ByteArray(1024)
+            val recogido = ByteArrayOutputStream()
+            fun recoger() { while (salida != null && ins.available() > 0) { val n = ins.read(buf); if (n <= 0) break; recogido.write(buf, 0, n) } }
+            while (!ch.isClosed && s.isConnected && System.currentTimeMillis() < fin) { recoger(); Thread.sleep(100) }
+            recoger()
+            salida?.append(recogido.toString())
             val codigo = ch.exitStatus
             ch.disconnect()
             val texto = err.toString().trim()

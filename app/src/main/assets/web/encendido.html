@@ -173,7 +173,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ESPERA_MS = 3 * 60 * 1000;   // cuánto se espera a que un ordenador termine de encenderse o apagarse
 // lista: ordenadores; trans: {id: {que: "enc"|"apa", hasta: ms}} mientras se encienden o se apagan
-const S = { lista: [], grupos: [], trans: {}, ocupado: {} };
+const S = { lista: [], grupos: [], trans: {}, ocupado: {}, info: {} };   // info: {id: {uptime, cpu, temp}} por SSH, solo en memoria
 
 function cargarLista() {
   try { S.lista = JSON.parse(Enc.lista()); } catch (e) { S.lista = []; }
@@ -192,6 +192,19 @@ function textoEstado(e) {
   return ["", tr("est_desconocido")];
 }
 
+// «· 3 h 20 min · 45 °C · CPU 12 %» con lo que haya pedido por SSH
+function duracion(s) {
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+  return Math.floor(h / 24) + " " + tr("u_d") + (h % 24 ? " " + (h % 24) + " h" : "");
+}
+function infoTxt(e) {
+  const i = S.info[e.id]; if (!i) return "";
+  return (i.uptime != null ? " · " + duracion(i.uptime) : "") + (i.temp != null ? " · " + i.temp + " °C" : "") + (i.cpu != null ? " · CPU " + i.cpu + " %" : "");
+}
+
 const LAPIZ = '<svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
 
 const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + esc(tr(k)) + '</span>';
@@ -207,7 +220,7 @@ function pinta() {
     const dir = [e.host].filter(Boolean).join("");
     return '<div class="equipo" data-id="' + esc(e.id) + '"><div class="arriba"><span class="punto ' + cls + '"></span>' +
       '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + (cls === "on" ? "on" : "") + '">' +
-      esc(txt) + '</b>' + (dir ? " · " + esc(dir) : "") + '</div>' +
+      esc(txt) + '</b>' + (cls === "on" ? esc(infoTxt(e)) : "") + (dir ? " · " + esc(dir) : "") + '</div>' +
       '<div class="chips">' + chip(true, "ch_enc") + chip(!!e.usuario && !!(e.host || e.hostFuera), "ch_apa") + chip(!!e.puente, "ch_fuera") +
       (e.siguiente ? '<span class="chip prog">' + esc(tr("ch_prog", fechaCorta(e.siguiente))) + '</span>' : "") + '</div></div>' +
       '<button class="icono" data-acc="editar" aria-label="' + esc(tr("editar")) + '" title="' + esc(tr("editar")) + '">' + LAPIZ + '</button></div>' +
@@ -323,6 +336,7 @@ window.alNativo = function (m) {
     const ahora = Date.now();
     S.lista.forEach(e => {
       if (m.estados[e.id]) e.estado = m.estados[e.id];
+      if (e.estado !== "ENCENDIDO") delete S.info[e.id];   // apagado: fuera lo del SSH
       const t = S.trans[e.id];
       // al reiniciar tiene que verse primero apagado y luego encendido otra vez
       if (t && t.que === "rei" && e.estado === "APAGADO") t.bajo = true;
@@ -370,6 +384,9 @@ window.alNativo = function (m) {
     } else if (m.res === "no_responde" || m.res === "sin_usuario") aviso(tr("r_" + m.res, e.nombre));
     else aviso(tr("r_error", e.nombre, m.detalle || ""));
     pinta();
+  } else if (m.tipo === "info") {
+    const e = S.lista.find(x => x.id === m.id);
+    if (e && e.estado === "ENCENDIDO") { S.info[m.id] = { uptime: m.uptime, cpu: m.cpu, temp: m.temp }; pinta(); }
   } else if (m.tipo === "probar") {
     resultadoProbar(m);
   } else if (m.tipo === "pedirApagar") {
@@ -471,7 +488,7 @@ function datosForm() {
     difusion: F.e.difusion || "255.255.255.255", puertoWol: parseInt($("fpwol").value, 10) || 9,
     puertoSsh: pssh, puertoVer: pssh,   // se mira si está encendido por el mismo puerto del SSH
     orden: F.e.orden || "sudo -n systemctl poweroff", sistema: F.so,
-    masOrdenes: $("fmas").checked, rapido: $("fqs").checked, moonlight: $("fml").checked, programa: programaForm(),
+    masOrdenes: $("fmas").checked, conEstado: $("fest").checked, rapido: $("fqs").checked, moonlight: $("fml").checked, programa: programaForm(),
     hostFuera: $("fhostf").value, puente: juntarPuente($("fpus").value, $("fpip").value, $("fppu").value) };
 }
 
@@ -496,8 +513,8 @@ function resultado(n, clase, html) {
 /** abrir: número de la tarjeta que se abre (2 o 3 llegan con su «Preparar» desplegado). */
 function formulario(e, abrirN) {
   const nuevo = !e;
-  // los nuevos ya ven la orden de la 0.4, que entiende reiniciar y suspender
-  e = Object.assign({}, e || { id: nuevoId(), difusion: "255.255.255.255", puertoWol: 9, puertoSsh: 22, sistema: "win", masOrdenes: true });
+  // los nuevos ya ven la orden de la 0.4 (reiniciar y suspender) y la de la 0.5 (estado)
+  e = Object.assign({}, e || { id: nuevoId(), difusion: "255.255.255.255", puertoWol: 9, puertoSsh: 22, sistema: "win", masOrdenes: true, conEstado: true });
   const pr = Object.assign({ activo: false, hora: "09:00", modo: "semana", dias: [1, 2, 3, 4, 5], si: 1, no: 1, inicio: hoy(), diasMes: [15, 30] },
     e.programa || {});
   F = { e: e, nuevo: nuevo, so: e.sistema === "lin" ? "lin" : "win", prob: { pc: !!e.probadoPc, puente: !!e.probadoPuente },
@@ -519,6 +536,7 @@ function formulario(e, abrirN) {
     campo("fusuario", "f_usuario", e.usuario, { ayuda: "f_usuario_ayuda2" }) +
     '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true, ayuda: "f_pssh_ayuda" }) + '</details>' +
     interruptor("fmas", "sw_mas", !!e.masOrdenes, "sw_mas_ayuda") +
+    interruptor("fest", "sw_est", !!e.conEstado, "sw_est_ayuda") +
     '<div class="botones2"><button class="primario" id="fprep2">' + esc(tr("preparar_pc")) + '</button><button id="fp2">' + esc(tr("probar")) + '</button></div>' +
     '<div class="prep" id="fprep2c"' + (abrirN === 2 ? "" : " hidden") + '><b id="fprept"></b>' + pestanas() +
     bloqueSo("win", pasos("win_prep") + '<pre class="codigo">' + esc(ordenWindows(k)) + '</pre><p class="nota">' + md(tr("win_usuario")) + '</p>') +
@@ -670,7 +688,18 @@ function ordenLlave(k) {
   // Linux (0.4): guarda ~/.ssh/nata-wol.sh, que reinicia con «reiniciar», suspende con «suspender» y apaga con
   // cualquier otra cosa (como la orden de antes). La llave solo puede ejecutar ese guion (restrict + command) y se
   // da permiso para las tres órdenes sin contraseña. Funciona igual pegada en bash, zsh o fish
+  // 0.5: «estado» solo LEE (uptime, dos lecturas de /proc/stat con 1 s entre ellas y la temperatura) y sale con exit 0 ANTES del
+  // «*)», que apaga con cualquier palabra que no conozca. Sin comillas simples (cada línea va entre ellas en el printf) y sh POSIX
   const sh = ['case "$SSH_ORIGINAL_COMMAND" in', '  reiniciar) exec sudo -n systemctl reboot ;;', '  suspender) exec sudo -n systemctl suspend ;;',
+    '  estado)',
+    '    read u _ < /proc/uptime; echo "uptime=$u"',
+    '    echo "cpu1=$(head -n 1 /proc/stat)"; sleep 1; echo "cpu2=$(head -n 1 /proc/stat)"',
+    '    for d in /sys/class/hwmon/hwmon*; do',
+    '      case "$(cat "$d/name" 2>/dev/null)" in k10temp|coretemp|zenpower|cpu_thermal|acpitz)',
+    '        t=$(cat "$d/temp1_input" 2>/dev/null); if [ -n "$t" ]; then echo "temp=$t"; break; fi ;;',
+    '      esac',
+    '    done',
+    '    exit 0 ;;',
     '  *) exec sudo -n systemctl poweroff ;;', 'esac'];
   return "mkdir -p ~/.ssh && chmod 700 ~/.ssh && printf '%s\\n' " + sh.map(x => "'" + x + "'").join(" ") + " > ~/.ssh/nata-wol.sh && " +
     "echo 'restrict,command=\"sh .ssh/nata-wol.sh\" " + k + "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && " +
@@ -684,6 +713,8 @@ function ordenWindows(k) {
   const cmd = ["@echo off",
     'if "%SSH_ORIGINAL_COMMAND%"=="reiniciar" (shutdown /r /t 0 & exit /b)',
     'if "%SSH_ORIGINAL_COMMAND%"=="suspender" (rundll32.exe powrprof.dll,SetSuspendState 0,1,0 & exit /b)',
+    // 0.5: «estado» solo lee (segundos encendido y carga media de la CPU) y sale ANTES de shutdown; sin comillas simples
+    'if "%SSH_ORIGINAL_COMMAND%"=="estado" (powershell -NoProfile -Command "echo uptime=$([int]((Get-Date)-(Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds); echo cpu=$([int](Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average)" & exit /b)',
     "shutdown /s /t 0"];
   return "Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null; Set-Service sshd -StartupType Automatic; Start-Service sshd; " +
     "if (-not (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)) { New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName 'OpenSSH Server (sshd)' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null }; " +

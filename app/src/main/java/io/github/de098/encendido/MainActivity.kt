@@ -40,6 +40,9 @@ class MainActivity : Activity() {
     @Volatile private var pendiente: String? = null
     /** Huellas apuntadas con «Probar» antes de guardar (para no borrarlas al guardar con la dirección nueva). */
     private val probados = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    /** Estado por SSH (0.5): última vez que se pidió a cada ordenador y cuáles están pidiéndose ahora. No se guarda en disco. */
+    private val ultimoEstado = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val pidiendo = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     private inner class Puente {
         /** Lista de ordenadores con su último estado conocido. */
@@ -98,10 +101,13 @@ class MainActivity : Activity() {
             if (!comprobando.compareAndSet(false, true)) return
             thread {
                 try {
-                    val r = Equipos.comprobarTodos(this@MainActivity)
+                    val l = Equipos.lista(this@MainActivity)
+                    val r = Equipos.comprobarTodos(this@MainActivity, l)
                     val o = JSONObject(); r.forEach { (id, e) -> o.put(id, e.name) }
                     js(JSONObject().put("tipo", "estados").put("estados", o))
                     Widgets.actualizarTodos(this@MainActivity)
+                    // tiempo encendido, temperatura y CPU de los que están encendidos y tienen la orden de la 0.5
+                    for (e in l) if (r[e.id] == Estado.ENCENDIDO && e.conEstado && e.usuario.isNotBlank()) pedirInfo(e)
                 } finally { comprobando.set(false) }
             }
         }
@@ -244,6 +250,20 @@ class MainActivity : Activity() {
         /** Factor de letra de Android; la página lo aplica como zoom CSS (como Recordatorios). */
         @JavascriptInterface
         fun escala(): Float = resources.configuration.fontScale
+    }
+
+    /** Como mucho una vez por minuto por ordenador y nunca dos a la vez para el mismo. */
+    private fun pedirInfo(e: Equipo) {
+        val ahora = System.currentTimeMillis()
+        if (ahora - (ultimoEstado[e.id] ?: 0L) < 60_000L || !pidiendo.add(e.id)) return
+        ultimoEstado[e.id] = ahora
+        thread {
+            try {
+                val i = try { Ssh.estado(this, e) } catch (_: Exception) { null } ?: return@thread
+                js(JSONObject().put("tipo", "info").put("id", e.id).put("uptime", i.uptime ?: JSONObject.NULL)
+                    .put("cpu", i.cpu ?: JSONObject.NULL).put("temp", i.temp ?: JSONObject.NULL))
+            } finally { pidiendo.remove(e.id) }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")

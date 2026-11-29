@@ -1,0 +1,3 @@
+Open Moonlight when turning on, and a home-screen shortcut for each computer.
+Computer groups: turn several on or shut them down with one button.
+Uptime, temperature and CPU for each computer (with the new command pasted on it).

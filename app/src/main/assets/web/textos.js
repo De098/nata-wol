@@ -1139,6 +1139,49 @@ Object.assign(TEXTOS.pt, {
   borrar_grupo_q: n => `Eliminar o grupo «${n}»? Os computadores não são eliminados.`,
 });
 
+// ---------- 0.5: estado por SSH (tiempo encendido, temperatura y CPU) ----------
+Object.assign(TEXTOS.es, {
+  sw_est: "Ver tiempo encendido, temperatura y CPU",
+  sw_est_ayuda: "Actívalo solo si en el ordenador has pegado la orden de esta versión (botón «Preparar este ordenador»). **Con una orden anterior, pedir el estado lo apagaría.** En Windows no sale la temperatura.",
+  u_d: "d",
+});
+
+Object.assign(TEXTOS.en, {
+  sw_est: "Show uptime, temperature and CPU",
+  sw_est_ayuda: "Only turn this on if you've pasted this version's command on the computer (“Set up this computer” button). **With an older command, asking for the status would shut it down.** Windows doesn't show the temperature.",
+  u_d: "d",
+});
+
+Object.assign(TEXTOS.fr, {
+  sw_est: "Voir la durée d’activité, la température et le CPU",
+  sw_est_ayuda: "À activer seulement si vous avez collé sur l’ordinateur la commande de cette version (bouton « Préparer cet ordinateur »). **Avec une commande plus ancienne, demander l’état l’éteindrait.** Sous Windows, la température n’est pas affichée.",
+  u_d: "j",
+});
+
+Object.assign(TEXTOS.ca, {
+  sw_est: "Mostra el temps engegat, la temperatura i la CPU",
+  sw_est_ayuda: "Activa-ho només si a l’ordinador has enganxat l’ordre d’aquesta versió (botó «Prepara aquest ordinador»). **Amb una ordre anterior, demanar l’estat l’apagaria.** A Windows no surt la temperatura.",
+  u_d: "d",
+});
+
+Object.assign(TEXTOS.de, {
+  sw_est: "Laufzeit, Temperatur und CPU anzeigen",
+  sw_est_ayuda: "Schalte das nur ein, wenn du auf dem Computer den Befehl dieser Version eingefügt hast (Schaltfläche „Diesen Computer vorbereiten“). **Mit einem älteren Befehl würde die Statusabfrage ihn ausschalten.** Unter Windows wird die Temperatur nicht angezeigt.",
+  u_d: "T",
+});
+
+Object.assign(TEXTOS.it, {
+  sw_est: "Mostra tempo di accensione, temperatura e CPU",
+  sw_est_ayuda: "Attivalo solo se sul computer hai incollato il comando di questa versione (pulsante «Prepara questo computer»). **Con un comando precedente, chiedere lo stato lo spegnerebbe.** Su Windows la temperatura non compare.",
+  u_d: "g",
+});
+
+Object.assign(TEXTOS.pt, {
+  sw_est: "Ver o tempo ligado, a temperatura e o CPU",
+  sw_est_ayuda: "Ative só se no computador colou o comando desta versão (botão «Preparar este computador»). **Com um comando anterior, pedir o estado desligá-lo-ia.** No Windows não aparece a temperatura.",
+  u_d: "d",
+});
+
 const IDIOMA = (() => {
   const SIMILARES = ["es", "gl", "eu"];   // gallego y euskera: castellano
   const lista = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
