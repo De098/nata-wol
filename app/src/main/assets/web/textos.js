@@ -1082,6 +1082,63 @@ Object.assign(TEXTOS.pt, {
   atajo_btn: "Adicionar ao ecrã inicial", atajo_no: "O seu lançador não suporta atalhos fixos.",
 });
 
+// ---------- 0.5: grupos de ordenadores ----------
+Object.assign(TEXTOS.es, {
+  grupo_nuevo: "Nuevo grupo", grupo_cambiar: "Cambiar grupo", g_nombre: "Nombre del grupo", g_equipos: "Ordenadores del grupo",
+  grupo_pocos: "Elige al menos dos ordenadores.", enc_todos: "Encender todos", apa_todos: "Apagar todos",
+  apa_todos_q: n => `¿Apagar el grupo «${n}»?`, apa_todos_txt: "Se mandará apagar a estos ordenadores:",
+  apa_todos_ninguno: "Ahora mismo no hay ninguno que se pueda apagar.",
+  borrar_grupo_q: n => `¿Borrar el grupo «${n}»? Los ordenadores no se borran.`,
+});
+
+Object.assign(TEXTOS.en, {
+  grupo_nuevo: "New group", grupo_cambiar: "Edit group", g_nombre: "Group name", g_equipos: "Computers in the group",
+  grupo_pocos: "Pick at least two computers.", enc_todos: "Turn all on", apa_todos: "Shut all down",
+  apa_todos_q: n => `Shut down the group “${n}”?`, apa_todos_txt: "These computers will be told to shut down:",
+  apa_todos_ninguno: "None of them can be shut down right now.",
+  borrar_grupo_q: n => `Delete the group “${n}”? The computers themselves are kept.`,
+});
+
+Object.assign(TEXTOS.fr, {
+  grupo_nuevo: "Nouveau groupe", grupo_cambiar: "Modifier le groupe", g_nombre: "Nom du groupe", g_equipos: "Ordinateurs du groupe",
+  grupo_pocos: "Choisissez au moins deux ordinateurs.", enc_todos: "Tout allumer", apa_todos: "Tout éteindre",
+  apa_todos_q: n => `Éteindre le groupe « ${n} » ?`, apa_todos_txt: "L’extinction sera demandée à ces ordinateurs :",
+  apa_todos_ninguno: "Aucun ne peut être éteint pour le moment.",
+  borrar_grupo_q: n => `Supprimer le groupe « ${n} » ? Les ordinateurs sont conservés.`,
+});
+
+Object.assign(TEXTOS.ca, {
+  grupo_nuevo: "Grup nou", grupo_cambiar: "Canvia el grup", g_nombre: "Nom del grup", g_equipos: "Ordinadors del grup",
+  grupo_pocos: "Tria almenys dos ordinadors.", enc_todos: "Engega’ls tots", apa_todos: "Apaga’ls tots",
+  apa_todos_q: n => `Apagar el grup «${n}»?`, apa_todos_txt: "S’enviarà l’ordre d’apagar a aquests ordinadors:",
+  apa_todos_ninguno: "Ara mateix no n’hi ha cap que es pugui apagar.",
+  borrar_grupo_q: n => `Esborrar el grup «${n}»? Els ordinadors no s’esborren.`,
+});
+
+Object.assign(TEXTOS.de, {
+  grupo_nuevo: "Neue Gruppe", grupo_cambiar: "Gruppe ändern", g_nombre: "Name der Gruppe", g_equipos: "Computer in der Gruppe",
+  grupo_pocos: "Wähle mindestens zwei Computer aus.", enc_todos: "Alle einschalten", apa_todos: "Alle ausschalten",
+  apa_todos_q: n => `Gruppe „${n}“ ausschalten?`, apa_todos_txt: "Diese Computer werden heruntergefahren:",
+  apa_todos_ninguno: "Im Moment lässt sich keiner ausschalten.",
+  borrar_grupo_q: n => `Gruppe „${n}“ löschen? Die Computer bleiben erhalten.`,
+});
+
+Object.assign(TEXTOS.it, {
+  grupo_nuevo: "Nuovo gruppo", grupo_cambiar: "Modifica gruppo", g_nombre: "Nome del gruppo", g_equipos: "Computer del gruppo",
+  grupo_pocos: "Scegli almeno due computer.", enc_todos: "Accendi tutti", apa_todos: "Spegni tutti",
+  apa_todos_q: n => `Spegnere il gruppo «${n}»?`, apa_todos_txt: "Verrà inviato lo spegnimento a questi computer:",
+  apa_todos_ninguno: "Al momento non ce n’è nessuno che si possa spegnere.",
+  borrar_grupo_q: n => `Eliminare il gruppo «${n}»? I computer non vengono eliminati.`,
+});
+
+Object.assign(TEXTOS.pt, {
+  grupo_nuevo: "Novo grupo", grupo_cambiar: "Alterar grupo", g_nombre: "Nome do grupo", g_equipos: "Computadores do grupo",
+  grupo_pocos: "Escolha pelo menos dois computadores.", enc_todos: "Ligar todos", apa_todos: "Desligar todos",
+  apa_todos_q: n => `Desligar o grupo «${n}»?`, apa_todos_txt: "Será enviada a ordem de desligar a estes computadores:",
+  apa_todos_ninguno: "Neste momento nenhum se pode desligar.",
+  borrar_grupo_q: n => `Eliminar o grupo «${n}»? Os computadores não são eliminados.`,
+});
+
 const IDIOMA = (() => {
   const SIMILARES = ["es", "gl", "eu"];   // gallego y euskera: castellano
   const lista = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);

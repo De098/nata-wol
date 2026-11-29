@@ -100,6 +100,7 @@ object Equipos {
 
     fun borrar(c: Context, id: String) {
         guardarLista(c, lista(c).filter { it.id != id })
+        Grupos.quitarEquipo(c, id)
         if (rapido(c) == id) ponerRapido(c, "")
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("estado_$id").remove("huella_$id").remove("huellap_$id").apply()
     }

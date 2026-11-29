@@ -137,6 +137,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .dias span + span { margin-left: 5px; }
 .dias span.on { background: var(--acento); border-color: var(--acento); color: #fff; }
 .chip.prog { background: var(--sel); color: var(--acento); }
+.dlg ul { margin: 0 0 12px; padding-left: 22px; }
 .dlg .vertical button { width: 100%; margin: 0 0 8px; }
 [hidden] { display: none !important; }
 </style>
@@ -148,6 +149,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
   </div>
   <div id="lista"></div>
   <button class="grande" id="banadir" data-t="anadir">Añadir ordenador</button>
+  <button class="grande" id="bgrupo" data-t="grupo_nuevo" style="margin-top:10px" hidden>Nuevo grupo</button>
 </main>
 <div id="capa" class="capa" hidden><div class="dlg" id="dlg"></div></div>
 <div id="aviso" class="fuera" role="status"></div>
@@ -171,10 +173,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ESPERA_MS = 3 * 60 * 1000;   // cuánto se espera a que un ordenador termine de encenderse o apagarse
 // lista: ordenadores; trans: {id: {que: "enc"|"apa", hasta: ms}} mientras se encienden o se apagan
-const S = { lista: [], trans: {}, ocupado: {} };
+const S = { lista: [], grupos: [], trans: {}, ocupado: {} };
 
 function cargarLista() {
   try { S.lista = JSON.parse(Enc.lista()); } catch (e) { S.lista = []; }
+  try { S.grupos = JSON.parse(Enc.grupos()); } catch (e) { S.grupos = []; }
 }
 
 function textoEstado(e) {
@@ -195,8 +198,9 @@ const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + esc(tr(
 
 function pinta() {
   const l = $("lista");
+  $("bgrupo").hidden = S.lista.length < 2;
   if (!S.lista.length) { l.innerHTML = '<div class="msg">' + esc(tr("vacio")) + '</div>'; return; }
-  l.innerHTML = S.lista.map(e => {
+  l.innerHTML = gruposHtml() + S.lista.map(e => {
     const [cls, txt] = textoEstado(e);
     const t = S.trans[e.id];
     const bloqEnc = !!t && t.que !== "enc", bloqApa = !!t || !!S.ocupado[e.id];
@@ -213,7 +217,15 @@ function pinta() {
         esc(tr(e.masOrdenes ? "apagar_mas" : "apagar")) + '</button>' : "") +
       '</div></div>';
   }).join("");
-  l.querySelectorAll("button[data-acc]").forEach(b => {
+  l.querySelectorAll("button[data-gacc]").forEach(b => {
+    const g = S.grupos.find(x => x.id === b.closest(".equipo").dataset.gid);
+    b.onclick = () => {
+      if (b.dataset.gacc === "encender") miembros(g).forEach(encender);
+      else if (b.dataset.gacc === "apagar") confirmarApagarGrupo(g);
+      else formularioGrupo(g);
+    };
+  });
+  l.querySelectorAll(".equipo[data-id] button[data-acc]").forEach(b => {
     const id = b.closest(".equipo").dataset.id, e = S.lista.find(x => x.id === id);
     b.onclick = () => {
       if (b.dataset.acc === "encender") encender(e);
@@ -221,6 +233,56 @@ function pinta() {
       else formulario(e);
     };
   });
+}
+
+// ---------- grupos (0.5) ----------
+const miembros = g => (g.equipos || []).map(i => S.lista.find(x => x.id === i)).filter(Boolean);
+
+function gruposHtml() {
+  return S.grupos.map(g => {
+    const m = miembros(g);
+    if (!m.length) return "";
+    return '<div class="equipo" data-gid="' + esc(g.id) + '"><div class="arriba"><div class="cuerpo"><div class="nombre">' + esc(g.nombre) + '</div>' +
+      '<div class="sub">' + esc(m.map(e => e.nombre).join(", ")) + '</div></div>' +
+      '<button class="icono" data-gacc="editar" aria-label="' + esc(tr("editar")) + '" title="' + esc(tr("editar")) + '">' + LAPIZ + '</button></div>' +
+      '<div class="botones"><button class="primario" data-gacc="encender">' + esc(tr("enc_todos")) + '</button>' +
+      (m.some(e => e.usuario) ? '<button class="peligro" data-gacc="apagar">' + esc(tr("apa_todos")) + '</button>' : "") + '</div></div>';
+  }).join("");
+}
+
+// apagar todos: solo a los que tienen usuario y no están ocupados, en transición ni ya apagados. NUNCA reiniciar ni suspender en grupo
+function confirmarApagarGrupo(g) {
+  const a = miembros(g).filter(e => e.usuario && !S.trans[e.id] && !S.ocupado[e.id] && e.estado !== "APAGADO");
+  if (!a.length) return aviso(tr("apa_todos_ninguno"));
+  abrir('<h2>' + esc(tr("apa_todos_q", g.nombre)) + '</h2><p>' + esc(tr("apa_todos_txt")) + '</p><ul>' +
+    a.map(e => '<li>' + esc(e.nombre) + '</li>').join("") + '</ul>' +
+    '<div class="acciones"><button class="peligro" id="dsi">' + esc(tr("apagar")) + '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+  $("dsi").onclick = () => { cerrar(); a.forEach(e => apagar(e, "apagar")); };
+  $("dno").onclick = cerrar;
+}
+
+function formularioGrupo(g) {
+  const nuevo = !g;
+  g = g || { id: nuevoId(), nombre: "", equipos: [] };
+  abrir('<h2>' + esc(tr(nuevo ? "grupo_nuevo" : "grupo_cambiar")) + '</h2>' + campo("gnombre", "g_nombre", g.nombre, { may: true }) +
+    '<label>' + esc(tr("g_equipos")) + '</label>' +
+    S.lista.map((e, i) => interruptor("gq" + i, e.nombre, (g.equipos || []).includes(e.id), null, true)).join("") +
+    '<div class="error" id="ferror" hidden></div>' +
+    '<div class="acciones"><button class="primario" id="gguardar">' + esc(tr("guardar")) + '</button><button id="gcancelar">' + esc(tr("cancelar")) + '</button>' +
+    (nuevo ? "" : '<button class="peligro" id="gborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
+  $("gcancelar").onclick = cerrar;
+  $("gguardar").onclick = () => {
+    const r = Enc.guardarGrupo(JSON.stringify({ id: g.id, nombre: $("gnombre").value,
+      equipos: S.lista.filter((e, i) => $("gq" + i).checked).map(e => e.id) }));
+    if (r) { const f = $("ferror"); f.textContent = tr(r); f.hidden = false; return; }
+    cerrar(); cargarLista(); pinta();
+  };
+  if (!nuevo) $("gborrar").onclick = () => {
+    abrir('<p>' + esc(tr("borrar_grupo_q", g.nombre)) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("borrar")) +
+      '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
+    $("dsi").onclick = () => { Enc.borrarGrupo(g.id); cerrar(); cargarLista(); pinta(); };
+    $("dno").onclick = () => formularioGrupo(g);
+  };
 }
 
 // ---------- encender / apagar ----------
@@ -351,8 +413,8 @@ function juntarPuente(u, h, p) {
 // F: lo que se está editando (id fijo desde el principio, para que «Probar» apunte la llave en su sitio)
 let F = null;
 
-function interruptor(id, et, on, ayuda) {
-  return '<label class="sw" for="' + id + '"><span class="swt">' + esc(tr(et)) + '</span><input type="checkbox" role="switch" id="' + id + '"' +
+function interruptor(id, et, on, ayuda, crudo) {
+  return '<label class="sw" for="' + id + '"><span class="swt">' + esc(crudo ? et : tr(et)) + '</span><input type="checkbox" role="switch" id="' + id + '"' +
     (on ? " checked" : "") + '></label>' + (ayuda ? '<div class="ayuda">' + md(tr(ayuda)) + '</div>' : "");
 }
 
@@ -678,6 +740,7 @@ setInterval(comprobar, 4000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargarLista(); pinta(); comprobar(); ponerPermiso(); actualizarProx(); } });
 
 $("banadir").onclick = () => formulario(null);
+$("bgrupo").onclick = () => formularioGrupo(null);
 traducirPagina(); cargarLista();
 // al abrir, el estado guardado puede ser viejo: se pone «Comprobando…» hasta la primera respuesta
 S.lista.forEach(e => { e.estado = ""; });

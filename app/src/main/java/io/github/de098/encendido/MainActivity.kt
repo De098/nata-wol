@@ -120,6 +120,31 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Grupos de ordenadores (JSON). */
+        @JavascriptInterface
+        fun grupos(): String {
+            val a = JSONArray(); Grupos.lista(this@MainActivity).forEach { a.put(it.json()) }
+            return a.toString()
+        }
+
+        /** Guarda (nuevo o cambiado) un grupo. Devuelve "" si va bien o la clave del error para la página. */
+        @JavascriptInterface
+        fun guardarGrupo(t: String): String {
+            val o = try { JSONObject(t) } catch (_: Exception) { return "error" }
+            if (o.optString("id").isBlank()) o.put("id", UUID.randomUUID().toString())
+            val g = Grupo.de(o)
+            if (g.nombre.isBlank()) return "falta_nombre"
+            // solo valen los ordenadores que existen
+            val ids = Equipos.lista(this@MainActivity).map { it.id }.toSet()
+            val bien = g.copy(equipos = g.equipos.filter { it in ids })
+            if (bien.equipos.size < 2) return "grupo_pocos"
+            Grupos.guardar(this@MainActivity, bien)
+            return ""
+        }
+
+        @JavascriptInterface
+        fun borrarGrupo(id: String) = Grupos.borrar(this@MainActivity, id)
+
         /** Pide al lanzador un acceso directo en la pantalla de inicio para encender este ordenador. false = no lo admite. */
         @JavascriptInterface
         fun atajo(id: String): Boolean {
