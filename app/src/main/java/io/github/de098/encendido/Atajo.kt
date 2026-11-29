@@ -7,6 +7,8 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import kotlin.concurrent.thread
 
@@ -24,12 +26,18 @@ class Atajo : Activity() {
             finish(); return
         }
         Toast.makeText(app, getString(R.string.atajo_encendiendo, e.nombre), Toast.LENGTH_SHORT).show()
+        // sin Moonlight la ventana (transparente, pero se come los toques) se cierra ya y la señal sale por detrás:
+        // con el puente puede tardar varios segundos. Con Moonlight hay que seguir delante, porque Android no deja
+        // abrir otra app desde segundo plano
+        val esperar = e.moonlight
+        if (!esperar) finish()
+        val principal = Handler(Looper.getMainLooper())
         thread {
             val ok = try { Equipos.encender(app, e).ok } catch (_: Exception) { false }
-            runOnUiThread {
+            principal.post {
                 if (!ok) Toast.makeText(app, R.string.w_no_enviado, Toast.LENGTH_LONG).show()
-                else if (e.moonlight && !Moonlight.abrir(app)) Toast.makeText(app, R.string.moonlight_no, Toast.LENGTH_LONG).show()
-                finish()
+                else if (esperar && !Moonlight.abrir(app)) Toast.makeText(app, R.string.moonlight_no, Toast.LENGTH_LONG).show()
+                if (esperar) finish()
             }
         }
     }
