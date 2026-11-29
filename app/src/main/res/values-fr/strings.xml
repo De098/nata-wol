@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nombre">Wake on LAN (WoL)</string>
+    <string name="nombre">Nata WoL</string>
+    <!-- nombre bajo el icono del cajón de apps (corto para que no se corte) -->
+    <string name="nombre_corto">Nata WoL</string>
     <string name="w_nombre">Ordinateurs</string>
     <string name="w_desc">Allumez et éteignez vos ordinateurs depuis l\'écran d\'accueil</string>
     <string name="w_vacio">Ouvrez l\'appli pour ajouter un ordinateur</string>
