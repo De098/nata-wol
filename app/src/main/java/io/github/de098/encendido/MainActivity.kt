@@ -232,6 +232,12 @@ class MainActivity : Activity() {
             return llave()
         }
 
+        /** «Hecho por De098» de abajo: abre el perfil de GitHub en el navegador (dirección fija, la página no elige cuál). */
+        @JavascriptInterface
+        fun github() = runOnUiThread {
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/De098"))) } catch (_: Exception) {}
+        }
+
         @JavascriptInterface
         fun copiar(t: String) = runOnUiThread {
             (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Encendido", t))
