@@ -128,10 +128,10 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 /* interruptor (como en Nata PDF): sí/no siempre con interruptor, nunca con casilla */
 .dlg label.sw { display: flex; align-items: center; margin: 14px 0 2px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .sw .swt { flex: 1; min-width: 0; margin-right: 12px; }
-.dlg .sw input { -webkit-appearance: none; appearance: none; position: relative; width: 46px; height: 26px; min-height: 0; padding: 0; margin: 0;
-  flex: none; border: 0; border-radius: 13px; background: var(--linea); background: color-mix(in srgb, var(--suave) 45%, var(--tarjeta));
+.dlg .sw input { -webkit-appearance: none; appearance: none; position: relative; width: 50px; height: 30px; min-height: 0; padding: 0; margin: 0;
+  flex: none; border: 0; border-radius: 15px; background: var(--linea); background: color-mix(in srgb, var(--suave) 45%, var(--tarjeta));
   cursor: pointer; transition: background .18s; }
-.dlg .sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+.dlg .sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s; }
 .dlg .sw input:checked { background: var(--acento); }
 .dlg .sw input:checked::after { transform: translateX(20px); }
@@ -147,12 +147,42 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .dlg ul { margin: 0 0 12px; padding-left: 22px; }
 .dlg .vertical button { width: 100%; margin: 0 0 8px; }
 [hidden] { display: none !important; }
+/* 30-nov (repaso): ventana de Ajustes con el MISMO aspecto que la de Recordatorios */
+#ajustes { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: rgba(0,0,0,.45); display: flex; align-items: center;
+  justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+#ajustes[hidden] { display: none; }
+#ajustes .acaja { background: var(--fondo); width: 100%; max-width: 560px; max-height: 100%; border-radius: 16px; display: flex;
+  flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+#ajustes .acab { flex: none; padding: 16px 20px 10px; border-bottom: 1px solid var(--linea); font-size: 1.3rem; font-weight: 800; }
+#ajustes .acuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+#ajustes h3.asec { display: flex; align-items: center; gap: 8px; margin: 16px 8px 6px; font-size: .78rem; font-weight: 800;
+  color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+#ajustes .aico { display: flex; width: 20px; height: 20px; flex: none; color: var(--acento); }
+#ajustes .aico svg { width: 20px; height: 20px; }
+#ajustes .agrupo { background: var(--tarjeta); border-radius: 14px; padding: 0 14px; }
+#ajustes .acampo { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: 0; padding: 0;
+  color: var(--texto); font-size: 1rem; font-weight: 800; }
+#ajustes .anota + .acampo { border-top: 1px solid var(--linea); }
+#ajustes .anota { margin: 0 2px; padding: 0 0 8px; font-size: .8rem; color: var(--suave); }
+#ajustes .aboton { width: 100%; border: 0; border-radius: 0; background: none; text-align: left; cursor: pointer; }
+#ajustes .aboton:active { background: none; opacity: .7; }
+#ajustes .aboton em { font-style: normal; color: var(--acento); font-weight: 700; padding-right: 18px; min-height: 15px; flex: none;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'><path d='M2,2 l6,6 l-6,6' fill='none' stroke='%236f6a78' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right center / 9px 15px; }
+#ajustes .aacab { display: flex; align-items: center; gap: 12px; padding: 14px 0 6px; }
+#ajustes .aacab img { width: 40px; height: 46px; flex: none; }
+#ajustes .aacab b { display: block; font-size: 1.05rem; font-weight: 800; }
+#ajustes .aacab small { color: var(--suave); font-size: .85rem; }
+#ajustes .apie { flex: none; display: flex; justify-content: flex-end; padding: 10px 16px 14px; border-top: 1px solid var(--linea); }
+#ajustes .apie button { min-height: 44px; padding: 0 26px; border-radius: 22px; border: 0; }
+.cab h1.sin-titulo span { display: none; }
+.cab h1.titulo-peque { font-size: 1.3rem; }
 </style>
 </head>
 <body>
 <main>
   <div class="cab">
     <h1><img src="/logo.svg" alt=""><span data-t="app">Wake on LAN (WoL)</span></h1>
+    <button id="bajus" class="icono" data-t-aria="ajustes" data-t-title="ajustes"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38.6,20.4 L43.3,21.3 L43.3,26.7 L38.6,27.6 L36.9,31.7 L39.6,35.7 L35.7,39.6 L31.7,36.9 L27.6,38.6 L26.7,43.3 L21.3,43.3 L20.4,38.6 L16.3,36.9 L12.3,39.6 L8.4,35.7 L11.1,31.7 L9.4,27.6 L4.7,26.7 L4.7,21.3 L9.4,20.4 L11.1,16.3 L8.4,12.3 L12.3,8.4 L16.3,11.1 L20.4,9.4 L21.3,4.7 L26.7,4.7 L27.6,9.4 L31.7,11.1 L35.7,8.4 L39.6,12.3 L36.9,16.3 Z" fill="#FFFFFF" stroke="#78858F" stroke-width="3.2" stroke-linejoin="round"/><circle cx="24" cy="24" r="6" fill="none" stroke="#81D4FA" stroke-width="3.2"/></svg></button>
   </div>
   <div id="lista"></div>
   <!-- abajo del todo en el medio; abre el perfil de GitHub -->
@@ -160,6 +190,20 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
   <!-- botón flotante «＋ Añadir», como en Cartera y Recordatorios: con 2 ordenadores o más pregunta si ordenador o grupo -->
   <button class="flotante" id="banadir"><span aria-hidden="true">＋ </span><span data-t="anadir_fab">Añadir</span></button>
 </main>
+<!-- ajustes: ventana en medio con el fondo oscurecido, con el mismo aspecto que la de Recordatorios -->
+<div id="ajustes" hidden><div class="acaja" role="dialog" aria-modal="true">
+  <div class="acab"><b data-t="ajustes">Ajustes</b></div>
+  <div class="acuerpo">
+    <h3 class="asec"><span class="aico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></span><span data-t="aj_acerca">Acerca de</span></h3>
+    <div class="agrupo">
+      <div class="aacab"><img src="/logo.svg" alt=""><div><b data-t="app">Wake on LAN (WoL)</b><small id="aversion"></small></div></div>
+      <p class="anota" data-t="aj_acerca_p"></p>
+      <p class="anota" data-t="aj_licencias"></p>
+      <button type="button" class="acampo aboton" id="acodigo"><span data-t="codigo">Código</span><em>GitHub</em></button>
+    </div>
+  </div>
+  <div class="apie"><button class="primario" id="acerrar" data-t="aceptar">Aceptar</button></div>
+</div></div>
 <div id="capa" class="capa" hidden><div class="dlg" id="dlg"></div></div>
 <div id="aviso" class="fuera" role="status"></div>
 <script src="/textos.js"></script>
@@ -172,7 +216,7 @@ function ponerZoom() {
   const ancho = window.innerWidth || 0;
   if (z > 1 && ancho) z = Math.max(1, Math.min(z, ancho / 300));
   if (Math.abs(z - 1) <= .01) z = 1;
-  document.querySelectorAll("main, .dlg, #aviso").forEach(el => { el.style.zoom = z === 1 ? "" : z; });
+  document.querySelectorAll("main, .dlg, #aviso, #ajustes .acaja").forEach(el => { el.style.zoom = z === 1 ? "" : z; });
   document.documentElement.classList.toggle("estrecho", !!ancho && ancho / z < 360);
 }
 ponerZoom();
@@ -214,7 +258,8 @@ function infoTxt(e) {
   return (i.uptime != null ? " · " + duracion(i.uptime) : "") + (i.temp != null ? " · " + i.temp + " °C" : "") + (i.cpu != null ? " · CPU " + i.cpu + " %" : "");
 }
 
-const LAPIZ = '<svg viewBox="0 0 24 24" fill="none" stroke="#241f31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
+// el lápiz de «Cambiar»: el mismo icono «editar» de Recordatorios y Cartera (contorno gris, cuerpo azul claro)
+const LAPIZ = '<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(45 24 24)"><rect x="19" y="6" width="10" height="27" rx="2" fill="#29B6F6" stroke="#78858F" stroke-width="3"/><path d="M19,33 L24,43 L29,33 Z" fill="#FFFFFF" stroke="#78858F" stroke-width="3" stroke-linejoin="round"/><line x1="19" y1="12" x2="29" y2="12" stroke="#78858F" stroke-width="3"/></g></svg>';
 
 const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + esc(tr(k)) + '</span>';
 
@@ -764,7 +809,29 @@ function llaveNueva(e) {
 function abrir(html) { $("dlg").innerHTML = html; $("capa").hidden = false; $("dlg").scrollTop = 0; ponerZoom(); }
 function cerrar() { $("capa").hidden = true; $("dlg").innerHTML = ""; }
 $("capa").onclick = ev => { if (ev.target === $("capa")) cerrar(); };
-window.atras = function () { if (!$("capa").hidden) { cerrar(); return true; } return false; };
+window.atras = function () {
+  if (!$("capa").hidden) { cerrar(); return true; }
+  if (!$("ajustes").hidden) { $("ajustes").hidden = true; return true; }   // como en Recordatorios: atrás cierra Ajustes del tirón
+  return false;
+};
+// ajustes: rueda de la cabecera; se cierran con Aceptar, con atrás o tocando fuera
+// el título de la cabecera: entero (si hace falta, con letra más pequeña) o nada (como en Gasolineras); si no cabe, solo se ve el logo
+function ajustaTitulo() {
+  const h = document.querySelector(".cab h1"), sp = h.querySelector("span");
+  h.classList.remove("sin-titulo", "titulo-peque");
+  if (sp.scrollWidth > sp.clientWidth + 1) h.classList.add("titulo-peque");   // primero, con la letra algo más pequeña
+  if (sp.scrollWidth > sp.clientWidth + 1) h.classList.add("sin-titulo");
+}
+window.addEventListener("resize", ajustaTitulo);
+setTimeout(ajustaTitulo, 0);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustaTitulo);
+$("bajus").onclick = () => {
+  try { $("aversion").textContent = tr("version_n", Enc.version()); } catch (e) {}
+  $("ajustes").hidden = false; $("ajustes").querySelector(".acuerpo").scrollTop = 0; ponerZoom();
+};
+$("acerrar").onclick = () => { $("ajustes").hidden = true; };
+$("ajustes").onclick = e => { if (e.target === $("ajustes")) $("ajustes").hidden = true; };
+$("acodigo").onclick = () => Enc.codigo();
 let tAviso = null;
 function aviso(t) {
   const a = $("aviso"); a.textContent = t; a.classList.remove("fuera");

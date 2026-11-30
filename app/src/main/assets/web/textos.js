@@ -1196,6 +1196,72 @@ Object.assign(TEXTOS.pt, {
   u_d: "d",
 });
 
+// ---------- 30-nov (repaso): rueda de Ajustes con «Acerca de», como en las demás apps Nata ----------
+Object.assign(TEXTOS.es, {
+  ajustes: "Ajustes",
+  aceptar: "Aceptar",
+  aj_acerca: "Acerca de",
+  version_n: "Versión {0}",
+  aj_acerca_p: "Enciende y apaga tus ordenadores desde el móvil. Sin anuncios ni rastreo: todo se queda en este móvil y en tu red.",
+  aj_licencias: "Software libre (GPL-3.0). Conexión SSH con JSch (BSD). Tipografía Nunito (SIL OFL 1.1).",
+  codigo: "Código",
+});
+Object.assign(TEXTOS.en, {
+  ajustes: "Settings",
+  aceptar: "OK",
+  aj_acerca: "About",
+  version_n: "Version {0}",
+  aj_acerca_p: "Turn your computers on and off from your phone. No ads or tracking: everything stays on this phone and your network.",
+  aj_licencias: "Free software (GPL-3.0). SSH connection with JSch (BSD). Typeface: Nunito (SIL OFL 1.1).",
+  codigo: "Code",
+});
+Object.assign(TEXTOS.fr, {
+  ajustes: "Réglages",
+  aceptar: "OK",
+  aj_acerca: "À propos",
+  version_n: "Version {0}",
+  aj_acerca_p: "Allumez et éteignez vos ordinateurs depuis votre téléphone. Sans publicité ni pistage : tout reste sur ce téléphone et votre réseau.",
+  aj_licencias: "Logiciel libre (GPL-3.0). Connexion SSH avec JSch (BSD). Police : Nunito (SIL OFL 1.1).",
+  codigo: "Code",
+});
+Object.assign(TEXTOS.ca, {
+  ajustes: "Ajustos",
+  aceptar: "D’acord",
+  aj_acerca: "Quant a",
+  version_n: "Versió {0}",
+  aj_acerca_p: "Encén i apaga els teus ordinadors des del mòbil. Sense anuncis ni rastreig: tot es queda en aquest mòbil i a la teva xarxa.",
+  aj_licencias: "Programari lliure (GPL-3.0). Connexió SSH amb JSch (BSD). Lletra: Nunito (SIL OFL 1.1).",
+  codigo: "Codi",
+});
+Object.assign(TEXTOS.de, {
+  ajustes: "Einstellungen",
+  aceptar: "OK",
+  aj_acerca: "Über",
+  version_n: "Version {0}",
+  aj_acerca_p: "Schalte deine Computer vom Handy aus ein und aus. Ohne Werbung und Tracking: Alles bleibt auf diesem Handy und in deinem Netz.",
+  aj_licencias: "Freie Software (GPL-3.0). SSH-Verbindung mit JSch (BSD). Schrift: Nunito (SIL OFL 1.1).",
+  codigo: "Code",
+});
+Object.assign(TEXTOS.it, {
+  ajustes: "Impostazioni",
+  aceptar: "OK",
+  aj_acerca: "Informazioni",
+  version_n: "Versione {0}",
+  aj_acerca_p: "Accendi e spegni i tuoi computer dal telefono. Senza pubblicità né tracciamento: tutto resta su questo telefono e nella tua rete.",
+  aj_licencias: "Software libero (GPL-3.0). Connessione SSH con JSch (BSD). Carattere: Nunito (SIL OFL 1.1).",
+  codigo: "Codice",
+});
+Object.assign(TEXTOS.pt, {
+  ajustes: "Definições",
+  aceptar: "OK",
+  aj_acerca: "Acerca de",
+  version_n: "Versão {0}",
+  aj_acerca_p: "Liga e desliga os teus computadores a partir do telemóvel. Sem anúncios nem rastreio: tudo fica neste telemóvel e na tua rede.",
+  aj_licencias: "Software livre (GPL-3.0). Ligação SSH com JSch (BSD). Tipo de letra: Nunito (SIL OFL 1.1).",
+  codigo: "Código",
+});
+
+
 const IDIOMA = (() => {
   const SIMILARES = ["es", "gl", "eu"];   // gallego y euskera: castellano
   const lista = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);

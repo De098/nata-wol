@@ -238,6 +238,16 @@ class MainActivity : Activity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/De098"))) } catch (_: Exception) {}
         }
 
+        /** «Código» en Ajustes › Acerca de: abre el repositorio en el navegador (dirección fija). */
+        @JavascriptInterface
+        fun codigo() = runOnUiThread {
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/De098/nata-wol"))) } catch (_: Exception) {}
+        }
+
+        /** Versión de la app, para Ajustes › Acerca de. */
+        @JavascriptInterface
+        fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
+
         @JavascriptInterface
         fun copiar(t: String) = runOnUiThread {
             (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Encendido", t))
