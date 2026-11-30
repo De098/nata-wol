@@ -1295,3 +1295,12 @@ function traducirPagina() {
   for (const e of document.querySelectorAll("[data-t-aria]")) e.setAttribute("aria-label", tr(e.dataset.tAria));
   for (const e of document.querySelectorAll("[data-t-alt]")) e.alt = tr(e.dataset.tAlt);
 }
+
+// ---- 30-nov: botón «Cerrar» de la ventana «Acerca de» ----
+Object.assign(TEXTOS.es, { cerrar: "Cerrar" });
+Object.assign(TEXTOS.en, { cerrar: "Close" });
+Object.assign(TEXTOS.fr, { cerrar: "Fermer" });
+Object.assign(TEXTOS.ca, { cerrar: "Tanca" });
+Object.assign(TEXTOS.de, { cerrar: "Schließen" });
+Object.assign(TEXTOS.it, { cerrar: "Chiudi" });
+Object.assign(TEXTOS.pt, { cerrar: "Fechar" });
