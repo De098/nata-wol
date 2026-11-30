@@ -49,9 +49,9 @@ button.icono svg { width: 26px; height: 26px; display: block; }
 .sub b.on { color: var(--verde); }
 .arriba button.icono { width: 44px; min-height: 44px; margin-left: 8px; border-color: var(--linea); }
 .arriba button.icono svg { width: 22px; height: 22px; }
-.botones { display: flex; margin-top: 10px; }
-.botones button { flex: 1; min-width: 0; }
-.botones button + button { margin-left: 10px; }
+/* con letra grande o idiomas largos los botones bajan a otra fila en vez de pisar el borde */
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.botones button { flex: 1 1 0; min-width: min(100%, max-content); }
 .grande { width: 100%; margin-top: 4px; }
 .msg { text-align: center; color: var(--suave); margin: 30px 12px; }
 /* ventanas encima (formulario, confirmar, llave) */
@@ -110,9 +110,8 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .res.mal { background: var(--rojo-fondo); color: var(--rojo); }
 .res.esp { background: var(--sel); color: var(--acento); }
 .res button { margin-top: 8px; width: 100%; }
-.dlg .botones2 { display: flex; margin-top: 14px; }
-.dlg .botones2 button { flex: 1; min-width: 0; }
-.dlg .botones2 button + button { margin-left: 8px; }
+.dlg .botones2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.dlg .botones2 button { flex: 1 1 0; min-width: min(100%, max-content); }
 .dlg .fila2 > div.corto { flex: 0 0 96px; }
 /* etiquetas de cada ordenador en la lista */
 .chips { display: flex; flex-wrap: wrap; margin-top: 8px; }
