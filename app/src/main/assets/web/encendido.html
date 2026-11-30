@@ -176,6 +176,11 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 #ajustes .apie button { min-height: 44px; padding: 0 26px; border-radius: 22px; border: 0; }
 .cab h1.sin-titulo span { display: none; }
 .cab h1.titulo-peque { font-size: 1.3rem; }
+/* iconos dibujados dentro de textos (chips, botones, resultados, pastillas de estado) */
+.ico { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.28em; margin-right: .3em; }
+.chip .ico { width: 1.2em; height: 1.2em; vertical-align: -.3em; margin-right: .2em; }
+.chip:not(.on):not(.prog) .ico { opacity: .55; }
+button .ico { width: 1.35em; height: 1.35em; }
 </style>
 </head>
 <body>
@@ -261,7 +266,25 @@ function infoTxt(e) {
 // el lápiz de «Cambiar»: el mismo icono «editar» de Recordatorios y Cartera (contorno gris, cuerpo azul claro)
 const LAPIZ = '<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(45 24 24)"><rect x="19" y="6" width="10" height="27" rx="2" fill="#29B6F6" stroke="#78858F" stroke-width="3"/><path d="M19,33 L24,43 L29,33 Z" fill="#FFFFFF" stroke="#78858F" stroke-width="3" stroke-linejoin="round"/><line x1="19" y1="12" x2="29" y2="12" stroke="#78858F" stroke-width="3"/></g></svg>';
 
-const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + esc(tr(k)) + '</span>';
+// 30-nov (D): iconos dibujados con el estilo de los logos (contorno gris, relleno azul claro), en lugar de emojis
+const IC = (() => {
+  const G = "#78858F", C = "#81D4FA", AC = "#29B6F6";
+  const i = c => '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">' + c + '</svg>';
+  return {
+    rayo: i('<path d="M28,4 L10,27 H22 L19,44 L38,19 H26 Z" fill="' + AC + '" stroke="' + G + '" stroke-width="3" stroke-linejoin="round"/>'),
+    apagar: i('<path d="M15.5,12.5 a15,15 0 1 0 17,0" fill="none" stroke="' + G + '" stroke-width="4.2" stroke-linecap="round"/><line x1="24" y1="5" x2="24" y2="23" stroke="' + AC + '" stroke-width="4.2" stroke-linecap="round"/>'),
+    mundo: i('<circle cx="24" cy="24" r="18" fill="#FFFFFF" stroke="' + G + '" stroke-width="3.4"/><ellipse cx="24" cy="24" rx="7.5" ry="18" fill="none" stroke="' + C + '" stroke-width="2.6"/><path d="M7,18 H41 M7,30 H41" stroke="' + C + '" stroke-width="2.6"/>'),
+    reloj: i('<circle cx="24" cy="26" r="15" fill="#FFFFFF" stroke="' + G + '" stroke-width="3.4"/><path d="M24,17 V26 L30,30" fill="none" stroke="' + C + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="20" y1="6" x2="28" y2="6" stroke="' + G + '" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="26" r="2" fill="' + AC + '"/>'),
+    llave: i('<circle cx="15" cy="24" r="9.5" fill="#FFFFFF" stroke="' + G + '" stroke-width="3.4"/><circle cx="15" cy="24" r="3.2" fill="' + AC + '"/><path d="M24.5,24 H43 M37,24 V31.5 M42.5,24 V29.5" fill="none" stroke="' + G + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+    marca: i('<path d="M10,25 l9,9 l19,-20" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>'),
+  };
+})();
+// qué icono lleva delante cada texto
+const ICK = { ch_enc: "rayo", probar_enc: "rayo", ch_apa: "apagar", ch_fuera: "mundo", ch_prog: "reloj", preparar_pc: "llave", preparar_puente: "llave",
+  t_lista: "marca", t_activo: "marca", t_solo_ver: "marca", pb_enc_ok: "marca", pb_pc_ok: "marca", pb_solo_ver: "marca", pb_puente_ok: "marca" };
+/** Texto con su icono delante (HTML ya escapado). */
+const trIco = (k, ...a) => (ICK[k] ? IC[ICK[k]] : "") + esc(tr(k, ...a));
+const chip = (on, k) => '<span class="chip' + (on ? " on" : "") + '">' + trIco(k) + '</span>';
 
 function pinta() {
   const l = $("lista");
@@ -275,7 +298,7 @@ function pinta() {
       '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + (cls === "on" ? "on" : "") + '">' +
       esc(txt) + '</b>' + (cls === "on" ? esc(infoTxt(e)) : "") + (dir ? " · " + esc(dir) : "") + '</div>' +
       '<div class="chips">' + chip(true, "ch_enc") + chip(!!e.usuario && !!(e.host || e.hostFuera), "ch_apa") + chip(!!e.puente, "ch_fuera") +
-      (e.siguiente ? '<span class="chip prog">' + esc(tr("ch_prog", fechaCorta(e.siguiente))) + '</span>' : "") + '</div></div>' +
+      (e.siguiente ? '<span class="chip prog">' + trIco("ch_prog", fechaCorta(e.siguiente)) + '</span>' : "") + '</div></div>' +
       '<button class="icono" data-acc="editar" aria-label="' + esc(tr("editar")) + '" title="' + esc(tr("editar")) + '">' + LAPIZ + '</button></div>' +
       // mientras se enciende, se apaga, se reinicia o se suspende no se puede pulsar lo contrario (ni volver a apagar)
       '<div class="botones"><button class="primario" data-acc="encender"' + (bloqEnc ? " disabled" : "") + '>' + esc(tr("encender")) + '</button>' +
@@ -547,7 +570,7 @@ function datosForm() {
 
 function repintarTarjetas() {
   const o = datosForm();
-  const poner = (n, ok, k) => { $("tj" + n).classList.toggle("lista", ok); $("pil" + n).textContent = tr(k); };
+  const poner = (n, ok, k) => { $("tj" + n).classList.toggle("lista", ok); $("pil" + n).innerHTML = trIco(k); };
   const t1 = !!o.nombre.trim() && macValida(o.mac);
   poner(1, t1, t1 ? "t_lista" : "t_falta");
   if (!o.host.trim()) poner(2, false, "t_sin_poner");
@@ -583,14 +606,14 @@ function formulario(e, abrirN) {
     interruptor("fqs", "sw_qs", !!e.rapido, "sw_qs_ayuda") +
     interruptor("fml", "sw_ml", !!e.moonlight, "sw_ml_ayuda") +
     (nuevo ? "" : '<div class="botones2"><button id="fatajo">' + esc(tr("atajo_btn")) + '</button></div>') +
-    '<div class="botones2"><button id="fp1">' + esc(tr("probar_enc")) + '</button></div><div class="res" id="fr1" hidden></div>';
+    '<div class="botones2"><button id="fp1">' + trIco("probar_enc") + '</button></div><div class="res" id="fr1" hidden></div>';
 
   const c2 = campo("fhost", "f_host2", e.host, { ph: "192.168.1.20", ayuda: "f_host_ayuda2" }) +
     campo("fusuario", "f_usuario", e.usuario, { ayuda: "f_usuario_ayuda2" }) +
     '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpssh", "f_pssh", e.puertoSsh, { num: true, ayuda: "f_pssh_ayuda" }) + '</details>' +
     interruptor("fmas", "sw_mas", !!e.masOrdenes, "sw_mas_ayuda") +
     interruptor("fest", "sw_est", !!e.conEstado, "sw_est_ayuda") +
-    '<div class="botones2"><button class="primario" id="fprep2">' + esc(tr("preparar_pc")) + '</button><button id="fp2">' + esc(tr("probar")) + '</button></div>' +
+    '<div class="botones2"><button class="primario" id="fprep2">' + trIco("preparar_pc") + '</button><button id="fp2">' + esc(tr("probar")) + '</button></div>' +
     '<div class="prep" id="fprep2c"' + (abrirN === 2 ? "" : " hidden") + '><b id="fprept"></b>' + pestanas() +
     bloqueSo("win", pasos("win_prep") + '<pre class="codigo">' + esc(ordenWindows(k)) + '</pre><p class="nota">' + md(tr("win_usuario")) + '</p>') +
     bloqueSo("lin", pasos("lin_prep") + '<pre class="codigo">' + esc(ordenLlave(k)) + '</pre><p class="nota">' + md(tr("llave_txt3")) + '</p>') +
@@ -605,7 +628,7 @@ function formulario(e, abrirN) {
     '<div class="fila2"><div>' + campo("fpip", "f_pip", pu.h, { ph: "100.64.6.24" }) + '</div><div class="corto">' +
     campo("fppu", "f_ppu", pu.p, { ph: "22", num: true }) + '</div></div>' +
     campo("fpus", "f_pus", pu.u, { ayuda: "puente_ayuda2" }) +
-    '<div class="botones2"><button class="primario" id="fprep3">' + esc(tr("preparar_puente")) + '</button><button id="fp3">' + esc(tr("probar")) + '</button></div>' +
+    '<div class="botones2"><button class="primario" id="fprep3">' + trIco("preparar_puente") + '</button><button id="fp3">' + esc(tr("probar")) + '</button></div>' +
     '<div class="prep" id="fprep3c"' + (abrirN === 3 ? "" : " hidden") + '>' + pasos("puente_pasos") + '<pre class="codigo">' + esc(ordenPuente(k)) + '</pre>' +
     '<div class="acciones"><button class="primario" id="fcop3">' + esc(tr("copiar_orden")) + '</button><button id="fcom3">' + esc(tr("compartir")) + '</button></div>' +
     '<p class="nota">' + md(tr("solo_despertar")) + '</p></div><div class="res" id="fr3" hidden></div>';
@@ -716,17 +739,17 @@ function resultadoProbar(m) {
     };
   };
   if (m.que === "enc") {
-    if (m.res === "ok") resultado(1, "ok", esc(tr("pb_enc_ok"))); else resultado(1, "mal", esc(tr("no_enviado")));
+    if (m.res === "ok") resultado(1, "ok", trIco("pb_enc_ok")); else resultado(1, "mal", esc(tr("no_enviado")));
   } else if (m.que === "pc") {
-    if (m.res === "ok") { F.prob.pc = true; resultado(2, "ok", esc(tr("pb_pc_ok", n))); }
-    else if (m.res === "solo_ver") resultado(2, "ok", esc(tr("pb_solo_ver", n)));
+    if (m.res === "ok") { F.prob.pc = true; resultado(2, "ok", trIco("pb_pc_ok", n)); }
+    else if (m.res === "solo_ver") resultado(2, "ok", trIco("pb_solo_ver", n));
     else if (m.res === "no_responde") resultado(2, "mal", esc(tr("pb_no_responde", n)));
     else if (m.res === "llave_no") { resultado(2, "mal", esc(tr("pb_pc_llave_no", n))); $("fprep2c").hidden = false; }
     else if (m.res === "llave_cambiada") aceptar("pc");
     else if (m.res === "sin_usuario") resultado(2, "mal", esc(tr("pb_falta_ip")));
     else resultado(2, "mal", esc(tr("pb_error", m.detalle || "")));
   } else if (m.que === "puente") {
-    if (m.res === "ok") { F.prob.puente = true; resultado(3, "ok", esc(tr("pb_puente_ok"))); }
+    if (m.res === "ok") { F.prob.puente = true; resultado(3, "ok", trIco("pb_puente_ok")); }
     else if (m.res === "no_responde") resultado(3, "mal", esc(tr("pb_puente_no")));
     else if (m.res === "llave_no") { resultado(3, "mal", esc(tr("pb_puente_llave_no"))); $("fprep3c").hidden = false; }
     else if (m.res === "llave_cambiada") aceptar("puente");
