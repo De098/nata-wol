@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- icono «Encendido» en una sola tinta (iconos temáticos de Android 13+) -->
+<!-- icono «Encendido» en una sola tinta (iconos temáticos de Android 13+): la pantalla con un hueco alrededor del botón y
+     el botón relleno con el símbolo de encendido calado (evenOdd), para que no salga un círculo liso -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
   <group android:pivotX="54" android:pivotY="54" android:scaleX="0.85" android:scaleY="0.85">
-    <path android:pathData="M28,26 H80 A6,6 0 0 1 86,32 V64 A6,6 0 0 1 80,70 H28 A6,6 0 0 1 22,64 V32 A6,6 0 0 1 28,26 Z M46,70 V80 M34,82 H58" android:strokeColor="#000000" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M76,57 A16,16 0 1 1 75.99,57 Z" android:fillColor="#000000"/>
+    <path android:pathData="M56.2,70 H28 A6,6 0 0 1 22,64 V32 A6,6 0 0 1 28,26 H80 A6,6 0 0 1 86,32 V55.7 M46,70 V80 M34,82 H58" android:strokeColor="#000000" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:fillType="evenOdd" android:fillColor="#000000"
+        android:pathData="M76,57 A16,16 0 1 1 75.99,57 Z
+                          M69.212,66.212 A9.6,9.6 0 1 0 82.788,66.212 A1.6,1.6 0 0 0 80.526,68.474 A6.4,6.4 0 1 1 71.474,68.474 A1.6,1.6 0 0 0 69.212,66.212 Z
+                          M74.4,63 A1.6,1.6 0 0 1 77.6,63 V72 A1.6,1.6 0 0 1 74.4,72 Z"/>
   </group>
 </vector>
