@@ -1297,6 +1297,92 @@ Object.assign(TEXTOS.pt, {
 });
 
 
+// ---------- 0.5: «Buscar en la red» en la tarjeta 1 ----------
+Object.assign(TEXTOS.es, {
+  buscar_red: "Buscar en la red",
+  bus_avance: "Buscando en la red… {0} %",
+  bus_ayuda: "Toca el tuyo: se ponen el nombre, la IP y, si la dice, la MAC. El ordenador tiene que estar **encendido**.",
+  bus_sin_mac: "sin MAC",
+  bus_sinnombre: "Sin nombre",
+  bus_nada: "No ha salido ningún aparato. Mira que el ordenador esté encendido y el móvil en la misma wifi.",
+  bus_sin_wifi: "Conecta el móvil a la wifi de casa para buscar.",
+  bus_error: "No se ha podido buscar.",
+  bus_puesto: "Puestos los datos de «{0}».",
+  bus_puesto_sin: "«{0}» no dice su MAC (pasa casi siempre con Linux): mírala con los pasos de abajo. La IP ya está en la tarjeta 2.",
+});
+Object.assign(TEXTOS.en, {
+  buscar_red: "Search the network",
+  bus_avance: "Searching the network… {0} %",
+  bus_ayuda: "Tap yours: the name, the IP and, if it gives it, the MAC are filled in. The computer must be **on**.",
+  bus_sin_mac: "no MAC",
+  bus_sinnombre: "No name",
+  bus_nada: "Nothing showed up. Check that the computer is on and the phone is on the same Wi-Fi.",
+  bus_sin_wifi: "Connect the phone to your home Wi-Fi to search.",
+  bus_error: "Couldn't search.",
+  bus_puesto: "Details of “{0}” filled in.",
+  bus_puesto_sin: "“{0}” doesn't give its MAC (usual on Linux): look it up with the steps below. The IP is already in card 2.",
+});
+Object.assign(TEXTOS.fr, {
+  buscar_red: "Chercher sur le réseau",
+  bus_avance: "Recherche sur le réseau… {0} %",
+  bus_ayuda: "Touchez le vôtre : le nom, l’IP et, s’il la donne, l’adresse MAC sont remplis. L’ordinateur doit être **allumé**.",
+  bus_sin_mac: "sans MAC",
+  bus_sinnombre: "Sans nom",
+  bus_nada: "Aucun appareil trouvé. Vérifiez que l’ordinateur est allumé et que le téléphone est sur le même Wi-Fi.",
+  bus_sin_wifi: "Connectez le téléphone au Wi-Fi de la maison pour chercher.",
+  bus_error: "Impossible de chercher.",
+  bus_puesto: "Infos de « {0} » remplies.",
+  bus_puesto_sin: "« {0} » ne donne pas son adresse MAC (presque toujours sous Linux) : trouvez-la avec les étapes ci-dessous. L’IP est déjà dans la carte 2.",
+});
+Object.assign(TEXTOS.ca, {
+  buscar_red: "Cercar a la xarxa",
+  bus_avance: "Cercant a la xarxa… {0} %",
+  bus_ayuda: "Toca el teu: s’hi posen el nom, la IP i, si la diu, la MAC. L’ordinador ha d’estar **encès**.",
+  bus_sin_mac: "sense MAC",
+  bus_sinnombre: "Sense nom",
+  bus_nada: "No ha sortit cap aparell. Mira que l’ordinador estigui encès i el mòbil a la mateixa wifi.",
+  bus_sin_wifi: "Connecta el mòbil a la wifi de casa per cercar.",
+  bus_error: "No s’ha pogut cercar.",
+  bus_puesto: "Posades les dades de «{0}».",
+  bus_puesto_sin: "«{0}» no diu la seva MAC (passa gairebé sempre amb Linux): mira-la amb els passos de sota. La IP ja és a la targeta 2.",
+});
+Object.assign(TEXTOS.de, {
+  buscar_red: "Im Netzwerk suchen",
+  bus_avance: "Suche im Netzwerk… {0} %",
+  bus_ayuda: "Tippe auf deinen: Name, IP und – falls er sie verrät – MAC werden eingetragen. Der Computer muss **eingeschaltet** sein.",
+  bus_sin_mac: "ohne MAC",
+  bus_sinnombre: "Ohne Namen",
+  bus_nada: "Kein Gerät gefunden. Prüfe, ob der Computer an ist und das Handy im selben WLAN.",
+  bus_sin_wifi: "Verbinde das Handy mit dem WLAN zu Hause, um zu suchen.",
+  bus_error: "Suche nicht möglich.",
+  bus_puesto: "Daten von „{0}“ eingetragen.",
+  bus_puesto_sin: "„{0}“ verrät seine MAC nicht (unter Linux fast immer so): Finde sie mit den Schritten unten. Die IP steht schon in Karte 2.",
+});
+Object.assign(TEXTOS.it, {
+  buscar_red: "Cerca nella rete",
+  bus_avance: "Ricerca nella rete… {0} %",
+  bus_ayuda: "Tocca il tuo: vengono inseriti nome, IP e, se lo comunica, il MAC. Il computer deve essere **acceso**.",
+  bus_sin_mac: "senza MAC",
+  bus_sinnombre: "Senza nome",
+  bus_nada: "Nessun dispositivo trovato. Controlla che il computer sia acceso e il telefono sulla stessa Wi-Fi.",
+  bus_sin_wifi: "Collega il telefono alla Wi-Fi di casa per cercare.",
+  bus_error: "Impossibile cercare.",
+  bus_puesto: "Dati di «{0}» inseriti.",
+  bus_puesto_sin: "«{0}» non comunica il suo MAC (succede quasi sempre con Linux): trovalo con i passaggi qui sotto. L’IP è già nella scheda 2.",
+});
+Object.assign(TEXTOS.pt, {
+  buscar_red: "Procurar na rede",
+  bus_avance: "A procurar na rede… {0} %",
+  bus_ayuda: "Toque no seu: ficam preenchidos o nome, o IP e, se o disser, o MAC. O computador tem de estar **ligado**.",
+  bus_sin_mac: "sem MAC",
+  bus_sinnombre: "Sem nome",
+  bus_nada: "Não apareceu nenhum aparelho. Veja se o computador está ligado e o telemóvel na mesma Wi-Fi.",
+  bus_sin_wifi: "Ligue o telemóvel à Wi-Fi de casa para procurar.",
+  bus_error: "Não foi possível procurar.",
+  bus_puesto: "Dados de «{0}» preenchidos.",
+  bus_puesto_sin: "«{0}» não diz o seu MAC (quase sempre no Linux): veja-o com os passos abaixo. O IP já está no cartão 2.",
+});
+
 const IDIOMA = (() => {
   const SIMILARES = ["es", "gl", "eu"];   // gallego y euskera: castellano
   const lista = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);

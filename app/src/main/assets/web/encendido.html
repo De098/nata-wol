@@ -129,6 +129,13 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .res.esp { background: var(--sel); color: var(--acento); }
 .res button { margin-top: 8px; width: 100%; }
 .dlg .botones2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+/* «Buscar en la red» (0.5): lista de lo encontrado dentro de la tarjeta 1 */
+.busca { margin-top: 10px; }
+.busca .bfila { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 9px 12px; border-radius: 12px;
+  background: var(--fondo); border: 2px solid var(--linea); color: var(--texto); min-height: 48px; }
+.busca .bfila b { display: block; font-size: .95rem; overflow-wrap: anywhere; }
+.busca .bfila small { display: block; color: var(--suave); font-weight: 600; font-size: .82rem; overflow-wrap: anywhere; }
+.busca .bfila small .conmac { color: var(--verde); }
 .dlg .botones2 button { flex: 1 1 0; min-width: min(100%, max-content); }
 .dlg .fila2 > div.corto { flex: 0 0 96px; }
 /* etiquetas de cada ordenador en la lista */
@@ -497,6 +504,8 @@ window.alNativo = function (m) {
   } else if (m.tipo === "info") {
     const e = S.lista.find(x => x.id === m.id);
     if (e && e.estado === "ENCENDIDO") { S.info[m.id] = { uptime: m.uptime, cpu: m.cpu, temp: m.temp }; pinta(); }
+  } else if (m.tipo === "busca") {
+    resultadoBusca(m);
   } else if (m.tipo === "probar") {
     resultadoProbar(m);
   } else if (m.tipo === "pedirApagar") {
@@ -620,6 +629,34 @@ function resultado(n, clase, html) {
   r.className = "res " + clase; r.innerHTML = html; r.hidden = false;
 }
 
+/** Respuestas de «Buscar en la red»: avance y lista final. Tocar uno rellena lo que esté vacío (la MAC siempre). */
+function resultadoBusca(m) {
+  const b = $("fbus"); if (!b || !$("fbuscar")) return;   // el formulario ya se cerró
+  if (m.fase === "avance") {
+    b.innerHTML = '<div class="res esp">' + esc(tr("bus_avance", Math.round(100 * m.hechas / Math.max(1, m.total)))) + '</div>';
+    return;
+  }
+  $("fbuscar").disabled = false;
+  if (!m.ok) { b.innerHTML = '<div class="res mal">' + esc(tr(m.error === "sin_wifi" ? "bus_sin_wifi" : "bus_error")) + '</div>'; return; }
+  const l = m.aparatos || [];
+  if (!l.length) { b.innerHTML = '<div class="res mal">' + esc(tr("bus_nada")) + '</div>'; return; }
+  b.innerHTML = '<div class="ayuda">' + md(tr("bus_ayuda")) + '</div>' + l.map((a, i) =>
+    '<button class="bfila" data-i="' + i + '"><b>' + esc(a.nombre || tr("bus_sinnombre")) + '</b><small>' + esc(a.ip) + ' · ' +
+    (a.mac ? '<span class="conmac">' + esc(a.mac) + '</span>' : esc(tr("bus_sin_mac"))) + '</small></button>').join("");
+  b.querySelectorAll(".bfila").forEach(x => x.onclick = () => {
+    const a = l[Number(x.dataset.i)];
+    if (!$("fnombre").value.trim() && a.nombre) $("fnombre").value = a.nombre;
+    if (a.mac) $("fmac").value = macBonita(a.mac);
+    if (!$("fhost").value.trim()) { $("fhost").value = a.ip; F.prob.pc = false; }
+    b.hidden = true; b.innerHTML = "";
+    const n = a.nombre || a.ip;
+    if (a.mac) resultado(1, "ok", esc(tr("bus_puesto", n)));
+    else { resultado(1, "esp", md(tr("bus_puesto_sin", n))); $("fmacd").open = true; }
+    $("fprept").textContent = tr("prep_pc_tit", $("fnombre").value.trim() || tr("este_pc"));
+    repintarTarjetas(); actualizarProx();
+  });
+}
+
 /** abrir: número de la tarjeta que se abre (2 o 3 llegan con su «Preparar» desplegado). */
 function formulario(e, abrirN) {
   const nuevo = !e;
@@ -634,7 +671,8 @@ function formulario(e, abrirN) {
 
   const c1 = campo("fnombre", "f_nombre", e.nombre, { ph: tr("f_nombre_ph"), may: true }) +
     campo("fmac", "f_mac", e.mac, { ph: "74:56:3C:4D:A1:C1", ayuda: "f_mac_ayuda2" }) +
-    '<details' + (nuevo ? " open" : "") + '><summary>' + esc(tr("mac_donde")) + '</summary>' + pestanas() +
+    '<div class="botones2"><button id="fbuscar">' + esc(tr("buscar_red")) + '</button></div><div class="busca" id="fbus" hidden></div>' +
+    '<details id="fmacd"' + (nuevo ? " open" : "") + '><summary>' + esc(tr("mac_donde")) + '</summary>' + pestanas() +
     bloqueSo("win", pasos("win_mac")) + bloqueSo("lin", pasos("lin_mac")) + '<p>' + md(tr("cable")) + '</p></details>' +
     '<details><summary>' + esc(tr("mas")) + '</summary>' + campo("fpwol", "f_pwol", e.puertoWol, { num: true, ayuda: "f_pwol_ayuda" }) + '</details>' +
     interruptor("fqs", "sw_qs", !!e.rapido, "sw_qs_ayuda") +
@@ -728,6 +766,12 @@ function formulario(e, abrirN) {
   if (!nuevo) $("fatajo").onclick = () => { if (!Enc.atajo(F.e.id)) aviso(tr("atajo_no")); };
 
   // probar (con lo escrito, sin guardar)
+  $("fbuscar").onclick = () => {
+    const b = $("fbus"); b.hidden = false; $("fr1").hidden = true;
+    b.innerHTML = '<div class="res esp">' + esc(tr("bus_avance", 0)) + '</div>';
+    $("fbuscar").disabled = true;
+    Enc.buscarRed();
+  };
   $("fp1").onclick = () => {
     if (!macValida($("fmac").value)) return resultado(1, "mal", esc(tr("pb_falta_mac")));
     resultado(1, "esp", esc(tr("pb_enviando"))); Enc.probar("enc", JSON.stringify(datosForm()));

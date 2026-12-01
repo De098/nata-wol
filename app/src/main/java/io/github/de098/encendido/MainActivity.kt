@@ -40,6 +40,7 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private val comprobando = AtomicBoolean(false)
+    private val buscando = AtomicBoolean(false)
     @Volatile private var pendiente: String? = null
     /** Huellas apuntadas con «Probar» antes de guardar (para no borrarlas al guardar con la dirección nueva). */
     private val probados = java.util.Collections.synchronizedSet(mutableSetOf<String>())
@@ -112,6 +113,20 @@ class MainActivity : Activity() {
                     // tiempo encendido, temperatura y CPU de los que están encendidos y tienen la orden de la 0.5
                     for (e in l) if (r[e.id] == Estado.ENCENDIDO && e.conEstado && e.usuario.isNotBlank()) pedirInfo(e)
                 } finally { comprobando.set(false) }
+            }
+        }
+
+        /** «Buscar en la red» del formulario (Red.kt). Contesta con {tipo: "busca", fase: "avance" | "fin", …}. */
+        @JavascriptInterface
+        fun buscarRed() {
+            if (!buscando.compareAndSet(false, true)) return
+            thread {
+                try {
+                    val r = Red.buscar { h, t -> js(JSONObject().put("tipo", "busca").put("fase", "avance").put("hechas", h).put("total", t)) }
+                    js(r.put("tipo", "busca").put("fase", "fin"))
+                } catch (_: Exception) {
+                    js(JSONObject().put("tipo", "busca").put("fase", "fin").put("ok", false).put("error", "error"))
+                } finally { buscando.set(false) }
             }
         }
 
