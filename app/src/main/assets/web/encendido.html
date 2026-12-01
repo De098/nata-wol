@@ -5,13 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title data-t="app">Wake on LAN (WoL)</title>
 <meta name="theme-color" content="#f6f5f4">
+<script src="/aspecto.js" data-puente="Enc"></script>
 <style>
 /* fuente Nunito (SIL Open Font License 1.1, ver nunito-LICENCIA.txt), guardada aquí */
 @font-face { font-family: "Nunito"; src: url("/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
-/* Siempre tema claro: fondo claro y letra oscura. Mismos colores que Recordatorios, Cartera y Gasolineras */
+/* Mismos colores que Recordatorios, Cartera y Gasolineras. Tema claro u oscuro: Ajustes → Aspecto (aspecto.js) */
 :root { color-scheme: light;
   --fondo: #f6f5f4; --tarjeta: #ffffff; --texto: #241f31; --suave: #6f6a78; --acento: #3584e4; --verde: #26a269;
-  --sel: #e6effb; --rojo: #c01c28; --rojo-fondo: #fde4e4; --borde: #78858f; --linea: #e3e1e6; }
+  --sel: #e6effb; --rojo: #c01c28; --rojo-fondo: #fde4e4; --borde: #78858f; --linea: #e3e1e6;
+  --acento-texto: #ffffff; --acento-pulsado: #1c71d8; --verde-fondo: #e3f4ea; --rojo-pulsado: #f8caca; }
+/* tema oscuro: los mismos grises y azules que el oscuro de Recordatorios */
+:root[data-tema="oscuro"] { color-scheme: dark;
+  --fondo: #1e1e22; --tarjeta: #2a2a30; --texto: #f0eff3; --suave: #a6a2ad; --acento: #62a0ea; --verde: #57e389;
+  --sel: #2f3a4a; --rojo: #f66151; --rojo-fondo: #3d2326; --borde: #90a4ae; --linea: #3a3a42;
+  --acento-texto: #10131a; --acento-pulsado: #8cbcf3; --verde-fondo: #1f3a2a; --rojo-pulsado: #55292d; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.4 "Nunito", system-ui, sans-serif; }
 main { max-width: 560px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); }
@@ -19,16 +26,16 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe
 .firma { position: fixed; left: 50%; transform: translateX(-50%); bottom: env(safe-area-inset-bottom); min-height: 30px; padding: 0 12px;
   background: none; border: 0; color: var(--suave); font-size: .75rem; font-weight: 400; white-space: nowrap; z-index: 4; }
 .flotante { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 56px; padding: 0 24px;
-  background: var(--acento); color: #fff; border-color: var(--acento); font-size: 1.1rem; font-weight: 700;
+  background: var(--acento); color: var(--acento-texto); border-color: var(--acento); font-size: 1.1rem; font-weight: 700;
   border-radius: 28px; box-shadow: 0 3px 10px rgba(0,0,0,.25); z-index: 5; }
 button { font: inherit; color: inherit; background: var(--tarjeta); border-radius: 12px; min-height: 48px; padding: 0 16px;
   border: 2px solid var(--borde); font-weight: 700; cursor: pointer; }
 button:active { background: var(--sel); }
 button:disabled { opacity: .45; }
-button.primario { background: var(--acento); color: #fff; border-color: var(--acento); }
-button.primario:active { background: #1c71d8; }
+button.primario { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+button.primario:active { background: var(--acento-pulsado); }
 button.peligro { background: var(--rojo-fondo); color: var(--rojo); border-color: var(--rojo); }
-button.peligro:active { background: #f8caca; }
+button.peligro:active { background: var(--rojo-pulsado); }
 .cab { display: flex; align-items: center; margin: 4px 0 12px; }
 .cab > * + * { margin-left: 10px; }   /* en vez de gap: en flex solo existe desde Chrome 84 */
 .cab h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.6rem; display: flex; align-items: center; }
@@ -84,7 +91,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
   padding: 10px; font: 13px/1.35 ui-monospace, monospace; margin: 0 0 10px; -webkit-user-select: all; user-select: all; }
 .dlg .nota { color: var(--suave); font-size: .85rem; }
 /* aviso abajo, que se va solo */
-#aviso { position: fixed; left: 16px; right: 16px; bottom: 24px; max-width: 528px; margin: 0 auto; background: var(--texto); color: #fff;
+#aviso { position: fixed; left: 16px; right: 16px; bottom: 24px; max-width: 528px; margin: 0 auto; background: var(--texto); color: var(--fondo);
   border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 20; transition: opacity .2s; }
 #aviso.fuera { opacity: 0; pointer-events: none; }
 /* formulario en 3 tarjetas (0.2) */
@@ -93,12 +100,12 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .tjcab { display: flex; align-items: center; padding: 12px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sel); color: var(--acento); font-weight: 900;
   display: flex; align-items: center; justify-content: center; margin-right: 10px; }
-.tj.lista .num { background: var(--verde); color: #fff; }
+.tj.lista .num { background: var(--verde); color: var(--acento-texto); }
 .tjtit { flex: 1; min-width: 0; }
 .tjtit b { display: block; font-size: 1.05rem; }
 .tjtit small { color: var(--suave); font-size: .82rem; }
 .pildora { flex: none; font-size: .8rem; font-weight: 800; padding: 3px 9px; border-radius: 20px; background: var(--linea); color: var(--suave); margin-left: 6px; }
-.tj.lista .pildora { background: #e3f4ea; color: var(--verde); }
+.tj.lista .pildora { background: var(--verde-fondo); color: var(--verde); }
 .flecha { margin-left: 8px; color: var(--suave); transition: transform .2s; }
 .tj.abierta .flecha { transform: rotate(180deg); }
 .tjcuerpo { display: none; padding: 0 12px 14px; border-top: 1px solid var(--linea); }
@@ -113,7 +120,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .prep { margin-top: 12px; background: var(--sel); border-radius: 12px; padding: 10px 12px; }
 .prep .acciones { margin-top: 4px; }
 .res { margin-top: 10px; border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: .92rem; }
-.res.ok { background: #e3f4ea; color: var(--verde); }
+.res.ok { background: var(--verde-fondo); color: var(--verde); }
 .res.mal { background: var(--rojo-fondo); color: var(--rojo); }
 .res.esp { background: var(--sel); color: var(--acento); }
 .res button { margin-top: 8px; width: 100%; }
@@ -123,7 +130,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 /* etiquetas de cada ordenador en la lista */
 .chips { display: flex; flex-wrap: wrap; margin-top: 8px; }
 .chip { font-size: .78rem; font-weight: 800; border-radius: 20px; padding: 2px 10px; background: var(--linea); color: var(--suave); margin: 0 6px 4px 0; }
-.chip.on { background: #e3f4ea; color: var(--verde); }
+.chip.on { background: var(--verde-fondo); color: var(--verde); }
 /* interruptor (como en Nata PDF): sí/no siempre con interruptor, nunca con casilla */
 .dlg label.sw { display: flex; align-items: center; margin: 14px 0 2px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .sw .swt { flex: 1; min-width: 0; margin-right: 12px; }
@@ -141,7 +148,7 @@ pre.codigo { white-space: pre-wrap; word-break: break-all; background: var(--tar
 .dias span { flex: 1; text-align: center; font-weight: 800; padding: 9px 0; border-radius: 10px; border: 2px solid var(--linea);
   background: var(--tarjeta); color: var(--suave); cursor: pointer; -webkit-user-select: none; user-select: none; }
 .dias span + span { margin-left: 5px; }
-.dias span.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+.dias span.on { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
 .chip.prog { background: var(--sel); color: var(--acento); }
 .dlg ul { margin: 0 0 12px; padding-left: 22px; }
 .dlg .vertical button { width: 100%; margin: 0 0 8px; }
@@ -212,6 +219,8 @@ button .ico { width: 1.35em; height: 1.35em; }
 <div id="ajustes" hidden><div class="acaja" role="dialog" aria-modal="true">
   <div class="acab"><b data-t="ajustes">Ajustes</b></div>
   <div class="acuerpo">
+    <!-- Aspecto: tema y letra, igual que en Recordatorios (lo pinta aspecto.js) -->
+    <div id="ajaspecto"></div>
     <!-- «Acerca de» va aparte: aquí solo la fila; al tocarla se abre su propia ventana -->
     <div class="agrupo afila-acerca">
       <button type="button" class="acampo aboton" id="ajacerca"><span class="aacerca-nom"><span class="aico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></span><span data-t="aj_acerca">Acerca de</span></span><em></em></button>
@@ -235,10 +244,12 @@ button .ico { width: 1.35em; height: 1.35em; }
 <script src="/textos.js"></script>
 <script>
 "use strict";
-// Letra grande de Android: zoom CSS (como Recordatorios), tope 1,3 y nunca menos de 300 px de ancho útil
+// Letra grande de Android: zoom CSS (como Recordatorios), tope 1,3 y nunca menos de 300 px de ancho útil.
+// Encima, el tamaño elegido en Ajustes → Aspecto (0,9 a 1,3), como en Recordatorios: todo junto, como mucho 1,6
 function ponerZoom() {
   let z = 1;
   try { const e = Math.min(1.3, Number(window.Enc.escala()) || 1); if (e > 1.01) z = e; } catch (e) {}
+  z = Math.min(1.6, z * Aspecto.letra());
   const ancho = window.innerWidth || 0;
   if (z > 1 && ancho) z = Math.max(1, Math.min(z, ancho / 300));
   if (Math.abs(z - 1) <= .01) z = 1;
@@ -247,6 +258,7 @@ function ponerZoom() {
 }
 ponerZoom();
 window.addEventListener("resize", ponerZoom);
+Aspecto.alCambiar(() => { ponerZoom(); if (typeof ajustaTitulo === "function") ajustaTitulo(); });
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -872,6 +884,7 @@ setTimeout(ajustaTitulo, 0);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustaTitulo);
 $("bajus").onclick = () => {
   try { $("aversion").textContent = tr("version_n", Enc.version()); } catch (e) {}
+  if (!$("ajaspecto").firstChild) { $("ajaspecto").innerHTML = Aspecto.html(tr); Aspecto.enlazar($("ajaspecto")); }
   $("ajustes").hidden = false; $("ajustes").querySelector(".acuerpo").scrollTop = 0; ponerZoom();
 };
 $("acerrar").onclick = () => { $("ajustes").hidden = true; };
