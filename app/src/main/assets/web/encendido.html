@@ -56,6 +56,10 @@ button.icono svg { width: 26px; height: 26px; display: block; }
 .punto.off { background: var(--tarjeta); }
 @keyframes late { 50% { opacity: .3; } }
 .punto.espera { background: var(--acento); border-color: var(--acento); animation: late 1s ease-in-out infinite; }
+/* 1-dic (D): que se vea de un vistazo: tarjeta verde si está encendido y azul mientras se enciende o se apaga */
+.equipo.on { border-color: var(--verde); background: var(--verde-fondo); }
+.equipo.espera { border-color: var(--acento); background: var(--sel); }
+.sub b.espera { color: var(--acento); }
 .cuerpo { flex: 1; min-width: 0; }
 .nombre { font-weight: 800; font-size: 1.15rem; overflow-wrap: anywhere; }
 .sub { color: var(--suave); font-size: .85rem; line-height: 1.3; overflow-wrap: anywhere; }
@@ -262,11 +266,14 @@ Aspecto.alCambiar(() => { ponerZoom(); if (typeof ajustaTitulo === "function") a
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const ESPERA_MS = 3 * 60 * 1000;   // cuánto se espera a que un ordenador termine de encenderse o apagarse
 // lista: ordenadores; trans: {id: {que: "enc"|"apa", hasta: ms}} mientras se encienden o se apagan
 const S = { lista: [], grupos: [], trans: {}, ocupado: {}, info: {} };   // info: {id: {uptime, cpu, temp}} por SSH, solo en memoria
 
+// 1-dic: «Encendiendo…/Apagándose…» lo guarda la parte nativa (Vigilante), así sale igual empiece en la app o en el widget
+function cargarTrans() { try { S.trans = JSON.parse(Enc.transitos()) || {}; } catch (e) { S.trans = {}; } }
+
 function cargarLista() {
+  cargarTrans();
   try { S.lista = JSON.parse(Enc.lista()); } catch (e) { S.lista = []; }
   try { S.grupos = JSON.parse(Enc.grupos()); } catch (e) { S.grupos = []; }
 }
@@ -327,8 +334,8 @@ function pinta() {
     const t = S.trans[e.id];
     const bloqEnc = !!t && t.que !== "enc", bloqApa = !!t || !!S.ocupado[e.id];
     const dir = [e.host].filter(Boolean).join("");
-    return '<div class="equipo" data-id="' + esc(e.id) + '"><div class="arriba"><span class="punto ' + cls + '"></span>' +
-      '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + (cls === "on" ? "on" : "") + '">' +
+    return '<div class="equipo ' + cls + '" data-id="' + esc(e.id) + '"><div class="arriba"><span class="punto ' + cls + '"></span>' +
+      '<div class="cuerpo"><div class="nombre">' + esc(e.nombre) + '</div><div class="sub"><b class="' + cls + '">' +
       esc(txt) + '</b>' + (cls === "on" ? esc(infoTxt(e)) : "") + (dir ? " · " + esc(dir) : "") + '</div>' +
       '<div class="chips">' + chip(true, "ch_enc") + chip(!!e.usuario && !!(e.host || e.hostFuera), "ch_apa") + chip(!!e.puente, "ch_fuera") +
       (e.siguiente ? '<span class="chip prog">' + trIco("ch_prog", fechaCorta(e.siguiente)) + '</span>' : "") + '</div></div>' +
@@ -438,20 +445,14 @@ function apagar(e, que) {
   S.ocupado[e.id] = true; pinta();
   Enc.orden(e.id, que);
 }
-const TRANS = { apagar: "apa", reiniciar: "rei", suspender: "sus" };
 
 window.alNativo = function (m) {
   if (m.tipo === "estados") {
-    const ahora = Date.now();
     S.lista.forEach(e => {
       if (m.estados[e.id]) e.estado = m.estados[e.id];
       if (e.estado !== "ENCENDIDO") delete S.info[e.id];   // apagado: fuera lo del SSH
-      const t = S.trans[e.id];
-      // al reiniciar tiene que verse primero apagado y luego encendido otra vez
-      if (t && t.que === "rei" && e.estado === "APAGADO") t.bajo = true;
-      if (t && ((t.que === "enc" && e.estado === "ENCENDIDO") || ((t.que === "apa" || t.que === "sus") && e.estado === "APAGADO") ||
-        (t.que === "rei" && t.bajo && e.estado === "ENCENDIDO") || ahora > t.hasta)) delete S.trans[e.id];
     });
+    cargarTrans();   // la parte nativa ya ha quitado los que han llegado (también lo de reiniciar: primero apagado y luego encendido)
     pinta();
   } else if (m.tipo === "encender") {
     const e = S.lista.find(x => x.id === m.id); if (!e) return;
@@ -466,7 +467,7 @@ window.alNativo = function (m) {
       $("dsi").onclick = () => formulario(e, 3); $("dno").onclick = cerrar;
     }
     if (m.ok) {
-      if (e.estado !== "ENCENDIDO") S.trans[e.id] = { que: "enc", hasta: Date.now() + ESPERA_MS };
+      cargarTrans();
       // si el puente falló, la señal solo salió por la red local: se avisa
       if (m.puente && m.puente !== "ok") { if (m.puente !== "llave_no" && m.puente !== "llave_cambiada") aviso(tr("p_fallo", e.nombre)); }
       else aviso(tr("enviado", e.nombre));
@@ -478,7 +479,7 @@ window.alNativo = function (m) {
     if (!e) return;
     const que = m.que || "apagar";
     if (m.res === "ok") {
-      S.trans[e.id] = { que: TRANS[que] || "apa", hasta: Date.now() + ESPERA_MS };
+      cargarTrans();
       aviso(tr(que === "reiniciar" ? "r_ok_rei" : que === "suspender" ? "r_ok_sus" : "r_ok", e.nombre));
     } else if (m.res === "no_preparado") aviso(tr("r_no_preparado", e.nombre));
     else if (m.res === "llave_cambiada") {

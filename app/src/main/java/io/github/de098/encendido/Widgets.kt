@@ -17,7 +17,8 @@ import kotlin.concurrent.thread
 /**
  * Widget «Ordenadores»: una fila por ordenador con su estado y los botones Encender y Apagar.
  * Encender manda el paquete mágico al momento; Apagar abre la app para confirmar (un widget no puede preguntar).
- * El estado se mira al ponerlo, al pulsar ⟳ y cuando la app lo comprueba; no hay trabajos periódicos.
+ * El estado se mira al ponerlo, al pulsar ⟳ y cuando la app lo comprueba. Al encender o apagar, Vigilante lo va
+ * mirando cada 3 s (máx. 3 min) y la fila pasa de azul («Encendiendo…») a verde sola.
  */
 object Widgets {
     const val ACCION_REFRESCAR = "io.github.de098.encendido.REFRESCAR"
@@ -46,16 +47,38 @@ object Widgets {
         for ((i, e) in l.withIndex()) {
             val f = RemoteViews(c.packageName, R.layout.w_equipo_fila)   // cada fila es su propio RemoteViews
             val est = Equipos.estadoGuardado(c, e.id)
+            val tr = Vigilante.transito(c, e.id)
             f.setTextViewText(R.id.t, e.nombre)
-            f.setTextViewText(R.id.s, c.getString(when (est) {
-                Estado.ENCENDIDO -> R.string.est_encendido; Estado.APAGADO -> R.string.est_apagado; else -> R.string.est_desconocido }))
-            f.setTextColor(R.id.punto, c.getColor(when (est) {
-                Estado.ENCENDIDO -> R.color.verde; Estado.APAGADO -> R.color.borde; else -> R.color.linea }))
+            f.setTextViewText(R.id.s, c.getString(when {
+                tr?.que == "enc" -> R.string.est_encendiendo; tr?.que == "apa" -> R.string.est_apagando
+                tr?.que == "rei" -> R.string.est_reiniciando; tr?.que == "sus" -> R.string.est_suspendiendo
+                est == Estado.ENCENDIDO -> R.string.est_encendido; est == Estado.APAGADO -> R.string.est_apagado
+                else -> R.string.est_desconocido }))
+            // 1-dic (D): que se vea de un vistazo: la fila entera verde si está encendido y azul mientras se enciende o se apaga
+            f.setInt(R.id.fila, "setBackgroundResource", when {
+                tr != null -> R.drawable.w_fila_espera; est == Estado.ENCENDIDO -> R.drawable.w_fila_on; else -> R.drawable.w_fila_off })
+            f.setTextColor(R.id.punto, c.getColor(when {
+                tr != null -> R.color.azul; est == Estado.ENCENDIDO -> R.color.verde; est == Estado.APAGADO -> R.color.borde; else -> R.color.linea }))
+            f.setTextColor(R.id.s, c.getColor(when { tr != null -> R.color.azul; est == Estado.ENCENDIDO -> R.color.verde; else -> R.color.suave }))
             f.setOnClickPendingIntent(R.id.cuerpo, abrirApp)
-            // el id va en los datos del intent para que cada botón tenga su propio PendingIntent
-            f.setOnClickPendingIntent(R.id.encender, pi(c, 7500 + wid * 50 + i,
-                Intent(c, WEquipos::class.java).setAction(ACCION_ENCENDER).setData(Uri.parse("encendido://equipo/" + e.id)).putExtra("id", e.id)))
+            // como en la app: mientras está a medias no se puede pulsar lo contrario (ni volver a apagar); el botón queda gris
+            val bloqEnc = tr != null && tr.que != "enc"
+            val bloqApa = tr != null
+            if (bloqEnc) {
+                f.setInt(R.id.encender, "setBackgroundResource", R.drawable.w_boton_bloq)
+                f.setTextColor(R.id.encender, c.getColor(R.color.borde))
+                f.setOnClickPendingIntent(R.id.encender, abrirApp)
+            } else {
+                // el id va en los datos del intent para que cada botón tenga su propio PendingIntent
+                f.setOnClickPendingIntent(R.id.encender, pi(c, 7500 + wid * 50 + i,
+                    Intent(c, WEquipos::class.java).setAction(ACCION_ENCENDER).setData(Uri.parse("encendido://equipo/" + e.id)).putExtra("id", e.id)))
+            }
             if (e.usuario.isBlank()) f.setViewVisibility(R.id.apagar, View.GONE)
+            else if (bloqApa) {
+                f.setInt(R.id.apagar, "setBackgroundResource", R.drawable.w_boton_bloq)
+                f.setTextColor(R.id.apagar, c.getColor(R.color.borde))
+                f.setOnClickPendingIntent(R.id.apagar, abrirApp)
+            }
             else f.setOnClickPendingIntent(R.id.apagar, PendingIntent.getActivity(c, 7800 + wid * 50 + i,
                 Intent(c, MainActivity::class.java).setData(Uri.parse("encendido://apagar/" + e.id)).putExtra(MainActivity.EXTRA_APAGAR, e.id)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),

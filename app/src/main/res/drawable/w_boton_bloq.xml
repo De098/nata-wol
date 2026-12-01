@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- botón del widget que no se puede pulsar ahora (p. ej. Apagar mientras se enciende) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#F6F5F4"/><stroke android:width="2dp" android:color="#E3E1E6"/><corners android:radius="12dp"/></shape>

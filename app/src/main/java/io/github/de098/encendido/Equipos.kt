@@ -187,6 +187,13 @@ object Equipos {
      * de casa, p. ej. por Tailscale). Si hay puente, lo que cuenta es lo que diga el puente.
      */
     fun encender(c: Context, e: Equipo): Encendido {
+        val r = encenderSolo(c, e)
+        // 1-dic: el widget, el botón rápido y la app pasan a «Encendiendo…» y se enteran solos de cuándo arranca
+        if (r.ok && estadoGuardado(c, e.id) != Estado.ENCENDIDO) Vigilante.empezar(c, e.id, "enc")
+        return r
+    }
+
+    private fun encenderSolo(c: Context, e: Equipo): Encendido {
         val local = despertar(e)
         if (e.puente.isBlank()) return Encendido(local, "")
         val (r, _) = try { Ssh.despertarPorPuente(c, e) } catch (_: Exception) { Ssh.Resultado.ERROR to "" }
@@ -209,6 +216,7 @@ object Equipos {
             return fut.associate { (e, f) ->
                 val r = try { f.get(5, TimeUnit.SECONDS) } catch (_: Exception) { Estado.DESCONOCIDO }
                 guardarEstado(c, e.id, r)
+                Vigilante.alVer(c, e.id, r)
                 e.id to r
             }
         } finally { pool.shutdownNow() }

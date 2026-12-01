@@ -129,6 +129,10 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Los que están encendiéndose o apagándose (JSON {id: {que, hasta}}), los empiece la app, el widget o el botón rápido. */
+        @JavascriptInterface
+        fun transitos(): String = Vigilante.json(this@MainActivity)
+
         /** Grupos de ordenadores (JSON). */
         @JavascriptInterface
         fun grupos(): String {
@@ -168,6 +172,7 @@ class MainActivity : Activity() {
                 val e = Equipos.buscar(this@MainActivity, id)
                 val (r, detalle) = if (e == null) Ssh.Resultado.ERROR to "" else
                     try { Ssh.apagar(this@MainActivity, e, que) } catch (x: Exception) { Ssh.Resultado.ERROR to (x.message ?: "") }
+                if (r == Ssh.Resultado.OK) Vigilante.empezar(this@MainActivity, id, when (que) { "reiniciar" -> "rei"; "suspender" -> "sus"; else -> "apa" })
                 js(JSONObject().put("tipo", "apagar").put("que", que).put("id", id).put("res", r.clave).put("detalle", detalle))
             }
         }

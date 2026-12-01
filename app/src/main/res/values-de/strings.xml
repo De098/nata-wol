@@ -12,6 +12,10 @@
     <string name="est_encendido">An</string>
     <string name="est_apagado">Aus</string>
     <string name="est_desconocido">Unbekannt</string>
+    <string name="est_encendiendo">Fährt hoch…</string>
+    <string name="est_apagando">Fährt herunter…</string>
+    <string name="est_reiniciando">Startet neu…</string>
+    <string name="est_suspendiendo">Geht in den Ruhezustand…</string>
     <string name="w_enviado">Wecksignal an %1$s gesendet</string>
     <string name="w_no_enviado">Das Wecksignal konnte nicht gesendet werden. Prüfe die MAC-Adresse.</string>
     <!-- botón de los ajustes rápidos (0.4) -->

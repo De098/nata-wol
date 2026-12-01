@@ -12,6 +12,10 @@
     <string name="est_encendido">Allumé</string>
     <string name="est_apagado">Éteint</string>
     <string name="est_desconocido">Inconnu</string>
+    <string name="est_encendiendo">Démarrage…</string>
+    <string name="est_apagando">Extinction…</string>
+    <string name="est_reiniciando">Redémarrage…</string>
+    <string name="est_suspendiendo">Mise en veille…</string>
     <string name="w_enviado">Signal de réveil envoyé à %1$s</string>
     <string name="w_no_enviado">Impossible d\'envoyer le signal de réveil. Vérifiez l\'adresse MAC.</string>
     <!-- botón de los ajustes rápidos (0.4) -->

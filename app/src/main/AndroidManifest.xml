@@ -55,6 +55,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_equipos_info" />
         </receiver>
 
+        <!-- 1-dic: mira cada 3 s los ordenadores que se están encendiendo o apagando y repinta el widget -->
+        <service
+            android:name=".VigilaJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- botón «Encender» de los ajustes rápidos (la persiana de arriba) -->
         <service
             android:name=".Rapido"

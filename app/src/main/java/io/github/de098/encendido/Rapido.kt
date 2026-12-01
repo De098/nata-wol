@@ -20,8 +20,15 @@ class Rapido : TileService() {
         val t = qsTile ?: return
         val e = Equipos.delBotonRapido(this)
         t.label = getString(R.string.encender)
-        if (Build.VERSION.SDK_INT >= 29) t.subtitle = e?.nombre ?: getString(R.string.qs_ninguno)
-        t.state = Tile.STATE_INACTIVE
+        // 1-dic: el botón se ilumina con el ordenador encendido y dice «Encendiendo…» mientras arranca
+        val tr = e?.let { Vigilante.transito(this, it.id) }
+        val est = e?.let { Equipos.estadoGuardado(this, it.id) }
+        if (Build.VERSION.SDK_INT >= 29) t.subtitle = when {
+            e == null -> getString(R.string.qs_ninguno)
+            tr?.que == "enc" -> getString(R.string.est_encendiendo); tr?.que == "apa" -> getString(R.string.est_apagando)
+            tr?.que == "rei" -> getString(R.string.est_reiniciando); tr?.que == "sus" -> getString(R.string.est_suspendiendo)
+            else -> e.nombre }
+        t.state = if (tr == null && est == Estado.ENCENDIDO) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         t.updateTile()
     }
 

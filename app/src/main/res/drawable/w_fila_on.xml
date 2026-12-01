@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fila del widget con el ordenador encendido: verde suave con borde verde -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#E3F4EA"/><stroke android:width="2dp" android:color="#26A269"/><corners android:radius="12dp"/></shape>

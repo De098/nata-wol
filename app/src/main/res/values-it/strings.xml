@@ -12,6 +12,10 @@
     <string name="est_encendido">Acceso</string>
     <string name="est_apagado">Spento</string>
     <string name="est_desconocido">Sconosciuto</string>
+    <string name="est_encendiendo">Avvio in corso…</string>
+    <string name="est_apagando">Spegnimento in corso…</string>
+    <string name="est_reiniciando">Riavvio in corso…</string>
+    <string name="est_suspendiendo">Sospensione in corso…</string>
     <string name="w_enviado">Segnale di accensione inviato a %1$s</string>
     <string name="w_no_enviado">Impossibile inviare il segnale di accensione. Controlla l’indirizzo MAC.</string>
     <!-- botón de los ajustes rápidos (0.4) -->

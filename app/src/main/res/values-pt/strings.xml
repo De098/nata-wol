@@ -12,6 +12,10 @@
     <string name="est_encendido">Ligado</string>
     <string name="est_apagado">Desligado</string>
     <string name="est_desconocido">Desconhecido</string>
+    <string name="est_encendiendo">A arrancar…</string>
+    <string name="est_apagando">A desligar…</string>
+    <string name="est_reiniciando">A reiniciar…</string>
+    <string name="est_suspendiendo">A suspender…</string>
     <string name="w_enviado">Sinal de arranque enviado para %1$s</string>
     <string name="w_no_enviado">Não foi possível enviar o sinal de arranque. Verifique o endereço MAC.</string>
     <!-- botón de los ajustes rápidos (0.4) -->

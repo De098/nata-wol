@@ -12,6 +12,10 @@
     <string name="est_encendido">On</string>
     <string name="est_apagado">Off</string>
     <string name="est_desconocido">Unknown</string>
+    <string name="est_encendiendo">Starting up…</string>
+    <string name="est_apagando">Shutting down…</string>
+    <string name="est_reiniciando">Restarting…</string>
+    <string name="est_suspendiendo">Going to sleep…</string>
     <string name="w_enviado">Wake-up signal sent to %1$s</string>
     <string name="w_no_enviado">Couldn\'t send the wake-up signal. Check the MAC address.</string>
     <!-- botón de los ajustes rápidos (0.4) -->
