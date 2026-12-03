@@ -1,0 +1,1 @@
+The app is now called "Nata WoL". Themed icon on Android 13 and later: with themed icons turned on, the power button now shows its symbol instead of a plain circle.

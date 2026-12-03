@@ -1,0 +1,1 @@
+La app pasa a llamarse «Nata WoL». Icono temático en Android 13 o superior: con los iconos temáticos activados, el botón de encendido sale con su símbolo en vez de un círculo liso.
