@@ -2,6 +2,13 @@
 
 App libre para Android que **enciende** ordenadores por la red (Wake-on-LAN) y los **apaga** de forma ordenada por SSH. Hermana de Recordatorios, Cartera y Gasolineras: mismo estilo, tema claro, sin cuentas ni servidores.
 
+[![Descargar APK](https://img.shields.io/github/v/release/De098/nata-wol?label=Descargar%20APK&logo=android&style=for-the-badge)](https://github.com/De098/nata-wol/releases/latest)
+[![Obtainium](https://img.shields.io/badge/Obtainium-actualizaciones%20autom%C3%A1ticas-5a4fcf?style=for-the-badge)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/De098/nata-wol)
+
+Descarga el `.apk` de la última versión (en **Assets**) y ábrelo en el móvil. Con [Obtainium](https://github.com/ImranR98/Obtainium)
+se instala y se actualiza sola: pulsa el segundo botón desde el móvil o añade `https://github.com/De098/nata-wol`.
+Android 10 o superior. Licencia GPL-3.0.
+
 ## Cómo funciona
 
 - **Encender:** manda el paquete mágico de Wake-on-LAN tres veces a toda la red de casa (a la dirección de difusión de la wifi a la que está conectado el móvil, que la app calcula sola, y a 255.255.255.255), a los puertos 9 (o el elegido) y 7. Se apunta por la **MAC**: con el ordenador apagado no hay IP a la que mandarlo.
