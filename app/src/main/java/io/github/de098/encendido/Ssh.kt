@@ -53,6 +53,12 @@ object Ssh {
     }
 
     /**
+     * Con esto se prueba la siguiente dirección: no contesta, o contesta otro aparato (en otra wifi, la IP de casa puede ser
+     * de otro) y no se ha mandado ninguna orden.
+     */
+    private val OTRO_SITIO = setOf(Resultado.NO_RESPONDE, Resultado.LLAVE_NO, Resultado.LLAVE_CAMBIADA)
+
+    /**
      * Apaga, reinicia o suspende (que = "apagar", "reiniciar" o "suspender"): prueba la dirección de casa y, si no
      * contesta, la de fuera (Tailscale). Con la orden nueva (masOrdenes) se manda la palabra y el ordenador elige;
      * con la de antes solo se puede apagar, porque cualquier cosa que se mande lo apaga.
@@ -68,8 +74,9 @@ object Ssh {
         var r: Pair<Resultado, String> = Resultado.NO_RESPONDE to ""
         for (h in e.hosts()) {
             // apagando (o reiniciando, o suspendiendo), el corte de la conexión es normal: −1 también vale
-            r = ejecutar(c, e.usuario, h, e.puertoSsh, orden, "huella_${e.id}", 6000, true)
-            if (r.first != Resultado.NO_RESPONDE) break
+            val x = ejecutar(c, e.usuario, h, e.puertoSsh, orden, "huella_${e.id}", 6000, true)
+            if (r.first == Resultado.NO_RESPONDE || x.first !in OTRO_SITIO) r = x      // se cuenta el primer fallo que diga algo
+            if (x.first !in OTRO_SITIO) break
         }
         return r
     }
@@ -87,7 +94,7 @@ object Ssh {
             val salida = StringBuilder()
             val (r, _) = ejecutar(c, e.usuario, h, e.puertoSsh, "estado", "huella_${e.id}", 5000, false, 5000, salida)
             if (r == Resultado.OK) return parsearEstado(salida.toString())
-            if (r != Resultado.NO_RESPONDE) return null
+            if (r !in OTRO_SITIO) return null
         }
         return null
     }
@@ -119,8 +126,9 @@ object Ssh {
         if (e.usuario.isBlank() || e.hosts().isEmpty()) return Resultado.SIN_USUARIO to ""
         var r: Pair<Resultado, String> = Resultado.NO_RESPONDE to ""
         for (h in e.hosts()) {
-            r = ejecutar(c, e.usuario, h, e.puertoSsh, null, "huella_${e.id}", 0, false, 6000)
-            if (r.first != Resultado.NO_RESPONDE) break
+            val x = ejecutar(c, e.usuario, h, e.puertoSsh, null, "huella_${e.id}", 0, false, 6000)
+            if (r.first == Resultado.NO_RESPONDE || x.first !in OTRO_SITIO) r = x      // se cuenta el primer fallo que diga algo
+            if (x.first !in OTRO_SITIO) break
         }
         return r
     }
