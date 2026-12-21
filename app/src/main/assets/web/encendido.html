@@ -402,8 +402,9 @@ function confirmarApagarGrupo(g) {
   $("dno").onclick = cerrar;
 }
 
-function formularioGrupo(g) {
-  const nuevo = !g;
+let leerGrupo = () => null;   // lo escrito en la ficha del grupo abierta (ver guardarAMedias)
+function formularioGrupo(g, esNuevo) {
+  const nuevo = esNuevo === undefined ? !g : !!esNuevo;
   g = g || { id: nuevoId(), nombre: "", equipos: [] };
   abrir('<h2>' + esc(tr(nuevo ? "grupo_nuevo" : "grupo_cambiar")) + '</h2>' + campo("gnombre", "g_nombre", g.nombre, { may: true }) +
     '<label>' + esc(tr("g_equipos")) + '</label>' +
@@ -411,6 +412,10 @@ function formularioGrupo(g) {
     '<div class="error" id="ferror" hidden></div>' +
     '<div class="acciones"><button class="primario" id="gguardar">' + esc(tr("guardar")) + '</button><button id="gcancelar">' + esc(tr("cancelar")) + '</button>' +
     (nuevo ? "" : '<button class="peligro" id="gborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
+  leerGrupo = () => {
+    const d = { id: g.id, nombre: $("gnombre").value, equipos: S.lista.filter((e, i) => $("gq" + i) && $("gq" + i).checked).map(e => e.id) };
+    return () => formularioGrupo(d, nuevo);
+  };
   $("gcancelar").onclick = cerrar;
   $("gguardar").onclick = () => {
     const r = Enc.guardarGrupo(JSON.stringify({ id: g.id, nombre: $("gnombre").value,
@@ -421,8 +426,8 @@ function formularioGrupo(g) {
   if (!nuevo) $("gborrar").onclick = () => {
     abrir('<p>' + esc(tr("borrar_grupo_q", g.nombre)) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("borrar")) +
       '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
-    $("dsi").onclick = () => { Enc.borrarGrupo(g.id); cerrar(); cargarLista(); pinta(); };
-    $("dno").onclick = () => formularioGrupo(g);
+    $("dsi").onclick = () => { aMedias = null; Enc.borrarGrupo(g.id); cerrar(); cargarLista(); pinta(); };
+    $("dno").onclick = cerrar;
   };
 }
 
@@ -594,10 +599,10 @@ function pestanas() {
   return '<div class="pest"><span data-so="win">Windows</span><span data-so="lin">Linux</span></div>';
 }
 function bloqueSo(so, html) { return '<div class="so so-' + so + '">' + html + '</div>'; }
-function ponerSo(so) {
-  F.so = so;
-  document.querySelectorAll(".dlg .pest span[data-so]").forEach(x => x.classList.toggle("on", x.dataset.so === so));
-  document.querySelectorAll(".dlg .so").forEach(x => { x.hidden = !x.classList.contains("so-" + so); });
+function ponerSo(so, caja) {   // con caja, solo se miran las instrucciones de esa parte: el sistema apuntado no cambia
+  if (!caja) F.so = so;
+  (caja || $("dlg")).querySelectorAll(".pest span[data-so]").forEach(x => x.classList.toggle("on", x.dataset.so === so));
+  (caja || $("dlg")).querySelectorAll(".so").forEach(x => { x.hidden = !x.classList.contains("so-" + so); });
 }
 
 function tarjeta(n, tit, sub, cuerpo, abierta) {
@@ -663,8 +668,9 @@ function resultadoBusca(m) {
 }
 
 /** abrir: número de la tarjeta que se abre (2 o 3 llegan con su «Preparar» desplegado). */
-function formulario(e, abrirN) {
-  const nuevo = !e;
+function formulario(e, abrirN, esNuevo) {
+  if (e && aMedias && aMedias.e && aMedias.e.id === e.id) { esNuevo = aMedias.nuevo; e = aMedias.e; aMedias = null; }   // la misma ficha a medias: con lo escrito
+  const nuevo = esNuevo === undefined ? !e : !!esNuevo;
   // los nuevos ya ven la orden de la 0.4 (reiniciar y suspender) y la de la 0.5 (estado)
   e = Object.assign({}, e || { id: nuevoId(), difusion: "255.255.255.255", puertoWol: 9, puertoSsh: 22, sistema: "win", masOrdenes: true, conEstado: true });
   const pr = Object.assign({ activo: false, hora: "09:00", modo: "semana", dias: [1, 2, 3, 4, 5], si: 1, no: 1, inicio: hoy(), diasMes: [15, 30] },
@@ -734,7 +740,7 @@ function formulario(e, abrirN) {
     (nuevo ? "" : '<button class="peligro" id="fborrar">' + esc(tr("borrar")) + '</button>') + '</div>');
 
   ponerSo(F.so);
-  document.querySelectorAll(".dlg .pest span[data-so]").forEach(x => x.onclick = () => ponerSo(x.dataset.so));
+  document.querySelectorAll(".dlg .pest span[data-so]").forEach(x => x.onclick = () => ponerSo(x.dataset.so, nuevo ? null : x.closest("#fmacd")));
   document.querySelectorAll(".dlg .tjcab").forEach(c => c.onclick = () => c.parentNode.classList.toggle("abierta"));
   const nombreYa = () => $("fnombre").value.trim() || tr("este_pc");
   $("fprept").textContent = tr("prep_pc_tit", nombreYa());
@@ -766,7 +772,7 @@ function formulario(e, abrirN) {
   $("fcop3").onclick = () => { Enc.copiar(ordenPuente(k)); aviso(tr("copiado")); };
   $("fcom3").onclick = () => Enc.compartir(ordenPuente(k));
   $("fcopl").onclick = () => { Enc.copiar(k); aviso(tr("copiado")); };
-  $("fnueva").onclick = () => llaveNueva(e);
+  $("fnueva").onclick = () => llaveNueva();
   // acceso directo: el sistema enseña su propia ventana para confirmar; solo se avisa si el lanzador no lo admite
   if (!nuevo) $("fatajo").onclick = () => { if (!Enc.atajo(F.e.id)) aviso(tr("atajo_no")); };
 
@@ -804,8 +810,8 @@ function formulario(e, abrirN) {
   if (!nuevo) $("fborrar").onclick = () => {
     abrir('<p>' + esc(tr("borrar_q", e.nombre)) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("borrar")) +
       '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
-    $("dsi").onclick = () => { Enc.borrar(e.id); delete S.trans[e.id]; cerrar(); cargarLista(); pinta(); };
-    $("dno").onclick = () => formulario(S.lista.find(x => x.id === e.id) || null);
+    $("dsi").onclick = () => { aMedias = null; Enc.borrar(e.id); delete S.trans[e.id]; cerrar(); cargarLista(); pinta(); };
+    $("dno").onclick = cerrar;   // vuelve a la ficha con lo que había escrito
   };
   if (nuevo) setTimeout(() => $("fnombre").focus(), 150);
   if (abrirN === 2 || abrirN === 3) setTimeout(() => $("tj" + abrirN).scrollIntoView({ block: "start" }), 50);
@@ -813,7 +819,7 @@ function formulario(e, abrirN) {
 
 /** Respuesta de los botones «Probar». */
 function resultadoProbar(m) {
-  if (!F || !$("fr1")) return;
+  if (!F || !$("fr1") || m.id !== F.e.id) return;   // 22-dic: la respuesta de otro ordenador (se cerró su ficha antes) no vale para este
   const n = $("fnombre").value.trim() || tr("este_pc");
   const aceptar = q => {
     resultado(q === "pc" ? 2 : 3, "mal", esc(tr("pb_llave_cambiada")) + '<button class="peligro" id="facep">' + esc(tr("aceptar_nueva")) + '</button>');
@@ -903,17 +909,32 @@ function ordenPuente(k) {
     "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo OK";
 }
 
-function llaveNueva(e) {
+function llaveNueva() {
+  // se vuelve al formulario con lo escrito, que se lee ANTES de abrir la pregunta (la sustituye)
+  const d = datosForm(), eraNuevo = F.nuevo, base = F.e, prob = F.prob;
   abrir('<p>' + esc(tr("llave_nueva_q")) + '</p><div class="acciones"><button class="peligro" id="dsi">' + esc(tr("crear")) +
     '</button><button id="dno">' + esc(tr("cancelar")) + '</button></div>');
-  const volver = () => formulario(F && !F.nuevo ? S.lista.find(x => x.id === e.id) || null : null, 2);
-  $("dsi").onclick = () => { Enc.nuevaLlave(); cargarLista(); volver(); };
-  $("dno").onclick = volver;
+  const volver = nueva => { aMedias = null; formulario(Object.assign({}, base, d, { probadoPc: !nueva && prob.pc, probadoPuente: !nueva && prob.puente }), 2, eraNuevo); };
+  $("dsi").onclick = () => { Enc.nuevaLlave(); cargarLista(); volver(true); };
+  $("dno").onclick = () => volver(false);
 }
 
 // ---------- ventanas y avisos ----------
-function abrir(html) { $("dlg").innerHTML = html; $("capa").hidden = false; $("dlg").scrollTop = 0; ponerZoom(); }
-function cerrar() { $("capa").hidden = true; $("dlg").innerHTML = ""; }
+// 22-dic: si sale una pregunta con la ficha de un ordenador o de un grupo a medias (p. ej. «Apagar» desde el widget o
+// «Borrar»), se guarda lo escrito y la ficha vuelve al cerrar la pregunta (antes se perdía)
+let aMedias = null;
+function guardarAMedias() {
+  if ($("fguardar")) {
+    const e = Object.assign({}, F.e, datosForm(), { probadoPc: F.prob.pc, probadoPuente: F.prob.puente }), nuevo = F.nuevo;
+    aMedias = () => formulario(e, 0, nuevo);
+    aMedias.e = e; aMedias.nuevo = nuevo;
+  } else if ($("gguardar")) aMedias = leerGrupo();
+}
+function abrir(html) { guardarAMedias(); $("dlg").innerHTML = html; $("capa").hidden = false; $("dlg").scrollTop = 0; ponerZoom(); }
+function cerrar() {
+  $("capa").hidden = true; $("dlg").innerHTML = "";
+  const f = aMedias; aMedias = null; if (f) f();
+}
 $("capa").onclick = ev => { if (ev.target === $("capa")) cerrar(); };
 window.atras = function () {
   if (!$("capa").hidden) { cerrar(); return true; }

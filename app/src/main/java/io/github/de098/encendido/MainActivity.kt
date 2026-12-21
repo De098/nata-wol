@@ -229,7 +229,7 @@ class MainActivity : Activity() {
                 } catch (x: Exception) { "error" to (x.message ?: "") }
                 if (res == "ok" && que == "pc") probados.add("huella_${e.id}")
                 if (res == "ok" && que == "puente") probados.add("huellap_${e.id}")
-                js(JSONObject().put("tipo", "probar").put("que", que).put("res", res).put("detalle", detalle))
+                js(JSONObject().put("tipo", "probar").put("id", e.id).put("que", que).put("res", res).put("detalle", detalle))
             }
         }
 
