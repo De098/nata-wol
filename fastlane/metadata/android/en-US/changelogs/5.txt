@@ -1,3 +1,6 @@
-Open Moonlight when turning on, and a home-screen shortcut for each computer.
-Computer groups: turn several on or shut them down with one button.
-Uptime, temperature and CPU for each computer (with the new command pasted on it).
+Find devices on your network when adding a computer.
+Groups: turn several on or shut them down with one button.
+Uptime, temperature and CPU (paste the new command on the computer first).
+Open Moonlight when turning on, and home-screen shortcuts.
+Light or dark theme and text size.
+Fixed: on another Wi-Fi it no longer mistakes a device with the same IP for your computer.

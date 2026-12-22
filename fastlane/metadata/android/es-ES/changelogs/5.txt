@@ -1,3 +1,6 @@
-Abrir Moonlight al encender y acceso directo a un ordenador en la pantalla de inicio.
-Grupos de ordenadores: encender o apagar varios con un botón.
-Tiempo encendido, temperatura y CPU de cada ordenador (con la orden nueva pegada en él).
+Buscar en la red los aparatos encendidos al añadir un ordenador.
+Grupos: encender o apagar varios con un botón.
+Tiempo encendido, temperatura y CPU (pega antes la orden nueva en el ordenador).
+Abrir Moonlight al encender y accesos directos en la pantalla de inicio.
+Tema claro u oscuro y tamaño de la letra.
+Arreglado: en otra wifi ya no confunde tu ordenador con otro aparato de la misma IP.
